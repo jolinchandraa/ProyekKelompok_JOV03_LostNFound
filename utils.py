@@ -3,11 +3,13 @@ utils.py
 Fungsi bantu yang dipakai di beberapa route: upload foto & proteksi halaman admin.
 """
 import os
+import re
 import uuid
 from functools import wraps
 from io import BytesIO
-from flask import current_app, session, redirect, url_for, flash, send_file
+from flask import current_app, session, redirect, url_for, flash, send_file, request, g
 from PIL import Image, ImageFilter
+from models import db, User
 
 
 def allowed_file(filename):
@@ -91,3 +93,47 @@ def blurred_photo_response(path):
     response = send_file(buffer, mimetype="image/jpeg")
     response.headers["Cache-Control"] = "no-store"  # jangan di-cache, status bisa berubah
     return response
+
+
+# ------------------------------------------------------------ AKUN PENGGUNA
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def valid_email(email):
+    """True jika email berformat wajar (ada @ dan domain bertitik) dan tidak terlalu panjang."""
+    return bool(email) and len(email) <= 120 and EMAIL_PATTERN.match(email) is not None
+
+
+def is_safe_next(target):
+    """
+    Memastikan alamat tujuan setelah login ('?next=...') adalah alamat DI DALAM situs ini
+    (diawali satu '/'), supaya tidak bisa dipakai untuk mengalihkan pengguna ke situs lain.
+    """
+    return bool(target) and target.startswith("/") and not target.startswith("//") and "\\" not in target
+
+
+def current_user():
+    """Mengembalikan objek User yang sedang login, atau None jika guest."""
+    user_id = session.get("user_id")
+    return db.session.get(User, user_id) if user_id else None
+
+
+def login_required(view):
+    """
+    Decorator untuk route yang hanya boleh dipakai pengguna yang sudah login
+    (contoh: membuat laporan). Guest dialihkan ke halaman login dengan flash message,
+    dan setelah login dikembalikan ke halaman yang tadi dituju (parameter next).
+    Admin yang sudah login juga dianggap boleh, karena bukan guest.
+    Pengguna yang login tersedia di view sebagai g.user (None jika yang login admin).
+    """
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        user = current_user()
+        if user is None and "admin_id" not in session:
+            session.pop("user_id", None)    # bersihkan sisa session yang sudah tidak valid
+            session.pop("user_name", None)
+            flash("Silakan login terlebih dahulu untuk membuat laporan.", "warning")
+            return redirect(url_for("auth.login", next=request.full_path.rstrip("?")))
+        g.user = user
+        return view(*args, **kwargs)
+    return wrapped

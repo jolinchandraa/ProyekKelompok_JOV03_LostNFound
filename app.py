@@ -5,48 +5,67 @@ Titik masuk aplikasi. Menjalankan: python app.py
 import os
 from flask import Flask
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import OperationalError
 from config import Config
-from models import (db, Admin, Item, LOCATIONS, TYPE_FOUND, STORAGE_FINDER,
-                    priority_for_category, split_legacy_location)
+from models import (db, Admin, Item, TYPE_FOUND, STORAGE_FINDER, priority_for_category)
 from utils import photo_is_blurred
 
 
-def add_missing_columns():
-    """
-    Migrasi otomatis bagian 1: menambahkan kolom baru ke tabel 'items' jika database lama
-    belum memilikinya. db.create_all() hanya membuat tabel BARU, tidak menambah kolom ke
-    tabel yang sudah ada, jadi kita lakukan ALTER TABLE sendiri.
+# Kolom lama yang namanya diganti (nama_lama, nama_baru). Data di dalamnya ikut terbawa.
+RENAMED_COLUMNS = [
+    ("location", "floor_area"),             # lokasi dropdown -> Floor / Area (teks bebas)
+    ("location_detail", "room_spot"),       # detail lokasi    -> Room / Spot
+    ("reporter_contact", "reporter_email"), # kontak pelapor   -> email pelapor
+]
 
-    Catatan: kolom lama 'reward_note' (fitur apresiasi yang sudah dihapus) SENGAJA dibiarkan
-    di database. Kolom itu bersifat nullable dan tidak lagi dipakai model, jadi tidak
-    menimbulkan error, dan data lama tetap aman (tidak ada DROP COLUMN).
+
+def migrate_items_table():
+    """
+    Migrasi otomatis bagian 1 (struktur tabel 'items'), supaya lostfound.db lama
+    tidak perlu dihapus. db.create_all() hanya membuat tabel BARU, tidak mengubah
+    tabel yang sudah ada, jadi kita lakukan ALTER TABLE sendiri:
+      1) mengganti nama kolom lama (lihat RENAMED_COLUMNS)
+      2) menambahkan kolom baru yang belum ada
+    Kolom lama 'reward_note' (fitur apresiasi yang sudah dihapus) sengaja dibiarkan:
+    nullable dan tidak dipakai model, jadi tidak menimbulkan error.
     """
     existing = {col["name"] for col in inspect(db.engine).get_columns("items")}
     new_columns = {
         "category": "VARCHAR(30) NOT NULL DEFAULT 'Lainnya'",
         "priority": "VARCHAR(10) NOT NULL DEFAULT 'normal'",
-        "location_detail": "VARCHAR(150)",
+        "room_spot": "VARCHAR(150)",
         "storage_status": "VARCHAR(20)",
     }
-    with db.engine.begin() as conn:
-        for name, definition in new_columns.items():
-            if name not in existing:
-                conn.execute(text(f"ALTER TABLE items ADD COLUMN {name} {definition}"))
+    try:
+        with db.engine.begin() as conn:
+            for old, new in RENAMED_COLUMNS:
+                if old in existing and new not in existing:
+                    conn.execute(text(f"ALTER TABLE items RENAME COLUMN {old} TO {new}"))
+                    existing.discard(old)
+                    existing.add(new)
+            for name, definition in new_columns.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE items ADD COLUMN {name} {definition}"))
+    except OperationalError as error:
+        # RENAME COLUMN butuh SQLite 3.25+ (rilis 2018). Python modern sudah menyertakannya.
+        raise RuntimeError("Migrasi database gagal. Cadangkan lostfound.db lalu hapus file itu "
+                           "agar dibuat ulang. Detail: " + str(error))
 
 
 def sync_legacy_data():
     """
-    Migrasi otomatis bagian 2: menyesuaikan ISI data lama dengan aturan terbaru.
-    Aman dijalankan berulang kali (hasilnya sama, tidak merusak data):
-      - lokasi teks bebas -> pilihan dropdown + detail (teks asli disimpan di detail)
+    Migrasi otomatis bagian 2 (ISI data lama). Aman dijalankan berulang kali:
+      - lokasi lama bernilai 'Lainnya' + detail -> detail menjadi Floor / Area
+      - kontak pelapor lama yang BUKAN email (mis. nomor HP) dikosongkan demi privasi
       - laporan Found tanpa posisi penyimpanan -> 'Dipegang Penemu'; laporan Lost -> kosong
-      - prioritas dihitung ulang dari kategori (aturan High: Dokumen/ID, Elektronik, Dompet)
+      - prioritas dihitung ulang dari kategori (High: Dokumen/ID, Elektronik, Dompet)
     """
     for item in Item.query.all():
-        if item.location not in LOCATIONS:
-            item.location, detail = split_legacy_location(item.location)
-            if detail and not item.location_detail:
-                item.location_detail = detail
+        if item.floor_area == "Lainnya" and item.room_spot:
+            item.floor_area, item.room_spot = item.room_spot, None
+
+        if item.reporter_email and "@" not in item.reporter_email:
+            item.reporter_email = ""
 
         if item.report_type == TYPE_FOUND:
             if not item.storage_status:
@@ -74,14 +93,16 @@ def create_app():
 
     # Daftarkan blueprint (kumpulan route)
     from routes.public import public_bp
+    from routes.auth import auth_bp
     from routes.admin import admin_bp
     app.register_blueprint(public_bp)
+    app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
 
     # Buat tabel, migrasi database lama, dan buat akun admin awal
     with app.app_context():
         db.create_all()
-        add_missing_columns()
+        migrate_items_table()
         sync_legacy_data()
         if not Admin.query.filter_by(username=app.config["DEFAULT_ADMIN_USERNAME"]).first():
             admin = Admin(username=app.config["DEFAULT_ADMIN_USERNAME"])

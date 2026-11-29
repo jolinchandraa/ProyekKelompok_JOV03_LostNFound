@@ -12,9 +12,9 @@ from flask import (Blueprint, render_template, request, redirect,
 from sqlalchemy import func, case
 from models import (db, Item, Claim, Admin, ALL_STATUSES, STATUS_PENDING,
                     STATUS_PUBLISHED, STATUS_CLAIMED, TYPE_LOST, TYPE_FOUND,
-                    CATEGORIES, LOCATIONS, STORAGE_OPTIONS, STORAGE_FINDER,
+                    CATEGORIES, STORAGE_OPTIONS, STORAGE_FINDER,
                     PRIORITY_HIGH, priority_for_category)
-from utils import admin_required, save_photo, delete_photo, allowed_file
+from utils import admin_required, save_photo, delete_photo, allowed_file, valid_email
 from routes.public import parse_date
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -87,8 +87,7 @@ def edit_item(item_id):
     def show_form(code=200):
         """Menampilkan form edit (dipakai berulang agar kode tidak berulang)."""
         return render_template("admin/edit_item.html", item=item, statuses=ALL_STATUSES,
-                               categories=CATEGORIES, locations=LOCATIONS,
-                               storage_options=STORAGE_OPTIONS), code
+                               categories=CATEGORIES, storage_options=STORAGE_OPTIONS), code
 
     if request.method == "POST":
         event_date = parse_date(request.form.get("event_date", ""))
@@ -100,10 +99,11 @@ def edit_item(item_id):
 
         name = request.form.get("name", "").strip()
         description = request.form.get("description", "").strip()
-        location = request.form.get("location", "")
-        location_detail = request.form.get("location_detail", "").strip()[:150]
+        floor_area = request.form.get("floor_area", "").strip()[:150]
+        room_spot = request.form.get("room_spot", "").strip()[:150]
+        reporter_email = request.form.get("reporter_email", "").strip().lower()
 
-        if (not (name and description) or location not in LOCATIONS or event_date is None
+        if (not (name and description) or not floor_area or event_date is None
                 or report_type not in (TYPE_LOST, TYPE_FOUND) or status not in ALL_STATUSES
                 or category not in CATEGORIES):
             flash("Data tidak valid. Periksa kembali isian.", "danger")
@@ -111,11 +111,14 @@ def edit_item(item_id):
         if photo and photo.filename and not allowed_file(photo.filename):
             flash("Format foto tidak diperbolehkan.", "danger")
             return show_form(400)
+        if reporter_email and not valid_email(reporter_email):
+            flash("Format email pelapor tidak valid.", "danger")
+            return show_form(400)
 
         item.name = name
         item.description = description
-        item.location = location
-        item.location_detail = location_detail or None
+        item.floor_area = floor_area
+        item.room_spot = room_spot or None
         item.event_date = event_date
         item.report_type = report_type
         item.status = status
@@ -130,7 +133,7 @@ def edit_item(item_id):
         else:
             item.storage_status = None
         item.reporter_name = request.form.get("reporter_name", "").strip() or item.reporter_name
-        item.reporter_contact = request.form.get("reporter_contact", "").strip() or item.reporter_contact
+        item.reporter_email = reporter_email or item.reporter_email
 
         # Jika admin mengunggah foto baru: hapus foto lama, simpan yang baru
         if photo and photo.filename:

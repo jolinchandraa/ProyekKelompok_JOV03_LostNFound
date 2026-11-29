@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Daftar Akun</h1>
+<form method="post">
+  <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+  <label>Nama lengkap <input name="name" value="{{ form.get('name','') }}" required autofocus></label>
+  <label>Email <input type="email" name="email" value="{{ form.get('email','') }}" required></label>
+  <small class="muted">Email ini akan menjadi kontak pelapor pada laporan yang kamu buat.</small>
+  <label>Password (minimal 6 karakter) <input type="password" name="password" required></label>
+  <label>Ulangi password <input type="password" name="confirm" required></label>
+  <p><button type="submit">Daftar</button></p>
+</form>
+<p>Sudah punya akun? <a href="{{ url_for('auth.login', next=request.args.get('next', '')) }}">Login</a>.</p>
+{% endblock %}

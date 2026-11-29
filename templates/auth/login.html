@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Login</h1>
+<!-- action kosong = kirim ke URL saat ini, sehingga parameter ?next=... ikut terbawa -->
+<form method="post">
+  <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+  <label>Email <input type="email" name="email" value="{{ form.get('email','') }}" required autofocus></label>
+  <label>Password <input type="password" name="password" required></label>
+  <p><button type="submit">Login</button></p>
+</form>
+<p>Belum punya akun? <a href="{{ url_for('auth.register', next=request.args.get('next', '')) }}">Daftar di sini</a>.</p>
+{% endblock %}

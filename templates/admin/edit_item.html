@@ -29,15 +29,15 @@
   <p class="muted">Prioritas saat ini: <b>{{ item.priority }}</b></p>
   <label>Nama barang <input name="name" value="{{ item.name }}" required></label>
   <label>Deskripsi <textarea name="description" rows="4" required>{{ item.description }}</textarea></label>
-  <label>Lokasi
-    <select name="location" required>
-      {% for loc in locations %}<option value="{{ loc }}" {{ 'selected' if item.location == loc }}>{{ loc }}</option>{% endfor %}
-    </select></label>
-  <label>Detail lokasi spesifik (opsional)
-    <input name="location_detail" maxlength="150" value="{{ item.location_detail or '' }}"></label>
+  <label>Floor / Area
+    <input name="floor_area" maxlength="150" value="{{ item.floor_area }}" required
+           placeholder="mis. Gedung Baru Lt.1 atau Kantin Fasilkom"></label>
+  <label>Room / Spot (opsional)
+    <input name="room_spot" maxlength="150" value="{{ item.room_spot or '' }}"
+           placeholder="mis. Ruang A1.01 atau Meja dekat pojok"></label>
   <label>Tanggal <input type="date" name="event_date" value="{{ item.event_date.isoformat() }}" required></label>
   <label>Nama pelapor <input name="reporter_name" value="{{ item.reporter_name }}"></label>
-  <label>Kontak pelapor <input name="reporter_contact" value="{{ item.reporter_contact }}"></label>
+  <label>Email pelapor <input type="email" name="reporter_email" value="{{ item.reporter_email }}"></label>
   {% if item.photo_filename %}
     {# Admin yang login selalu melihat foto asli (tanpa blur) #}
     <p>Foto saat ini:<br><img class="detail-img" src="{{ url_for('public.photo', item_id=item.id) }}" alt="Foto"></p>

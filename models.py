@@ -33,11 +33,6 @@ HIGH_PRIORITY_CATEGORIES = {CATEGORY_DOCUMENT, "Elektronik", "Dompet"}
 # Laporan dianggap "baru" selama sekian hari sejak dibuat
 NEW_ITEM_DAYS = 3
 
-# ---- Pilihan lokasi (dropdown seragam) ----
-LOCATION_OTHER = "Lainnya"
-LOCATIONS = ["Perpustakaan", "Kantin", "Lantai 1", "Lantai 2", "Lantai 3", "Lantai 4",
-             "Lantai 5", "Lantai 6", "Lantai 7", "Parkiran", "Mushola", "Stulo", LOCATION_OTHER]
-
 # ---- Posisi penyimpanan barang (khusus laporan Found) ----
 STORAGE_FINDER = "finder"      # masih dipegang penemu
 STORAGE_SECURITY = "security"  # sudah dititipkan ke pos satpam
@@ -50,25 +45,6 @@ def priority_for_category(category):
     return PRIORITY_HIGH if category in HIGH_PRIORITY_CATEGORIES else PRIORITY_NORMAL
 
 
-def split_legacy_location(old_text):
-    """
-    Dipakai saat migrasi data lama yang lokasinya masih teks bebas (mis. "Kantin Fasilkom").
-    Mengembalikan (pilihan_dropdown, detail):
-      - jika teks mengandung nama lokasi baku (mis. "kantin"), pakai lokasi itu
-      - jika tidak, pakai "Lainnya"
-      - teks aslinya disimpan sebagai detail agar informasinya tidak hilang
-    """
-    cleaned = (old_text or "").strip()
-    lowered = cleaned.lower()
-    chosen = LOCATION_OTHER
-    for loc in LOCATIONS:
-        if loc != LOCATION_OTHER and loc.lower() in lowered:
-            chosen = loc
-            break
-    detail = None if lowered == chosen.lower() else (cleaned or None)
-    return chosen, detail
-
-
 class Item(db.Model):
     """Tabel laporan barang (Lost maupun Found)."""
     __tablename__ = "items"
@@ -77,8 +53,9 @@ class Item(db.Model):
     report_type = db.Column(db.String(10), nullable=False)       # 'lost' / 'found'
     name = db.Column(db.String(120), nullable=False)             # nama barang
     description = db.Column(db.Text, nullable=False)             # deskripsi barang
-    location = db.Column(db.String(150), nullable=False)         # pilihan dropdown (lihat LOCATIONS)
-    location_detail = db.Column(db.String(150), nullable=True)   # detail lokasi opsional (ruang, meja, dll.)
+    # Lokasi dipecah menjadi dua kolom teks bebas:
+    floor_area = db.Column(db.String(150), nullable=False)       # Floor / Area, mis. "Gedung Baru Lt.1"
+    room_spot = db.Column(db.String(150), nullable=True)         # Room / Spot, mis. "Ruang A1.01" (opsional)
     event_date = db.Column(db.Date, nullable=False)              # tanggal terakhir terlihat / ditemukan
     photo_filename = db.Column(db.String(255), nullable=True)    # nama file foto (opsional)
     category = db.Column(db.String(30), nullable=False, default="Lainnya")        # lihat CATEGORIES
@@ -86,7 +63,9 @@ class Item(db.Model):
     # Khusus laporan Found: 'finder' atau 'security'. Untuk laporan Lost nilainya None.
     storage_status = db.Column(db.String(20), nullable=True)
     reporter_name = db.Column(db.String(120), nullable=False)    # nama pelapor
-    reporter_contact = db.Column(db.String(120), nullable=False) # kontak pelapor
+    # Kontak pelapor berupa EMAIL (bukan nomor HP) agar data pribadi tidak bocor.
+    # Diisi otomatis dari akun pengguna yang sedang login.
+    reporter_email = db.Column(db.String(120), nullable=False, default="")
     status = db.Column(db.String(20), nullable=False, default=STATUS_PENDING)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -113,10 +92,10 @@ class Item(db.Model):
 
     @property
     def location_display(self):
-        """Lokasi untuk ditampilkan: 'Kantin (dekat meja 5)' atau 'Kantin' jika tanpa detail."""
-        if self.location_detail:
-            return f"{self.location} ({self.location_detail})"
-        return self.location
+        """Lokasi untuk ditampilkan: 'Gedung Baru Lt.1 - Ruang A1.01' (atau hanya area jika tanpa ruangan)."""
+        if self.room_spot:
+            return f"{self.floor_area} - {self.room_spot}"
+        return self.floor_area
 
     @property
     def storage_label(self):
@@ -145,6 +124,28 @@ class Claim(db.Model):
     message = db.Column(db.Text, nullable=False)                 # bukti kepemilikan
     status = db.Column(db.String(20), nullable=False, default="pending")  # pending/approved/rejected
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class User(db.Model):
+    """
+    Tabel akun pengguna (mahasiswa). Dipakai untuk login sebelum membuat laporan,
+    dan emailnya otomatis menjadi kontak pelapor. Password disimpan sebagai hash.
+    """
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)  # selalu disimpan huruf kecil
+    password_hash = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def set_password(self, password):
+        """Mengubah password biasa menjadi hash sebelum disimpan."""
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        """Membandingkan password yang diketik dengan hash di database."""
+        return check_password_hash(self.password_hash, password)
 
 
 class Admin(db.Model):

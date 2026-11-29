@@ -22,16 +22,13 @@
   <label>Nama barang * <input name="name" value="{{ form.get('name','') }}" required></label>
   <label>Deskripsi * <textarea name="description" rows="4" required>{{ form.get('description','') }}</textarea></label>
 
-  <label>Lokasi (terakhir terlihat / ditemukan) *
-    <select name="location" required>
-      <option value="">-- pilih lokasi --</option>
-      {% for loc in locations %}
-        <option value="{{ loc }}" {{ 'selected' if form.get('location') == loc }}>{{ loc }}</option>
-      {% endfor %}
-    </select></label>
-  <label>Detail lokasi spesifik (opsional)
-    <input name="location_detail" maxlength="150" value="{{ form.get('location_detail','') }}"
-           placeholder="mis. Ruang 2.3, meja nomor 5, dekat lift"></label>
+  <!-- Lokasi: dua kolom teks bebas -->
+  <label>Floor / Area * (lokasi terakhir terlihat / ditemukan)
+    <input name="floor_area" maxlength="150" value="{{ form.get('floor_area','') }}" required
+           placeholder="mis. Gedung Baru Lt.1 atau Kantin Fasilkom"></label>
+  <label>Room / Spot (opsional)
+    <input name="room_spot" maxlength="150" value="{{ form.get('room_spot','') }}"
+           placeholder="mis. Ruang A1.01 atau Meja dekat pojok"></label>
 
   <label>Tanggal (terakhir terlihat / ditemukan) * <input type="date" name="event_date" value="{{ form.get('event_date','') }}" required></label>
 
@@ -48,8 +45,10 @@
   <label>Foto barang (opsional) <input type="file" name="photo" accept="image/*"></label>
   <small class="muted">Foto kategori Dokumen/ID otomatis disamarkan untuk publik.</small>
 
+  <!-- Terisi otomatis dari akun yang login; boleh diubah bila perlu -->
   <label>Nama pelapor * <input name="reporter_name" value="{{ form.get('reporter_name','') }}" required></label>
-  <label>Kontak pelapor * <input name="reporter_contact" value="{{ form.get('reporter_contact','') }}" required></label>
+  <label>Email pelapor * <input type="email" name="reporter_email" value="{{ form.get('reporter_email','') }}" required></label>
+  <small class="muted">Email hanya ditampilkan kepada pengguna yang sudah login. Jangan masukkan nomor HP.</small>
   <p><button type="submit">Kirim Laporan</button></p>
 </form>
 
