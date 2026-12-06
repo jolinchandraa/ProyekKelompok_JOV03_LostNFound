@@ -1,48 +1,82 @@
 """
 models.py
 Definisi tabel database memakai SQLAlchemy (ORM).
-Satu class = satu tabel. Satu atribut db.Column = satu kolom.
 """
 from datetime import datetime, timedelta
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 
-# Objek db dibuat di sini, lalu dihubungkan ke aplikasi di app.py (db.init_app)
 db = SQLAlchemy()
 
-# Konstanta supaya tidak salah ketik string di banyak tempat
-STATUS_PENDING = "pending"      # baru dilaporkan, menunggu persetujuan admin
-STATUS_PUBLISHED = "published"  # sudah disetujui, tampil untuk publik
+# ---- Status Laporan ----
+STATUS_PENDING = "pending"      # konstanta kompatibilitas lama (laporan baru langsung published)
+STATUS_PUBLISHED = "published"  # aktif (0-7 hari) atau terarsip (7-14 hari)
 STATUS_CLAIMED = "claimed"      # sudah diklaim & dikembalikan ke pemilik
-ALL_STATUSES = [STATUS_PENDING, STATUS_PUBLISHED, STATUS_CLAIMED]
+ALL_STATUSES = [STATUS_PUBLISHED, STATUS_CLAIMED]
 
-TYPE_LOST = "lost"    # laporan barang hilang
-TYPE_FOUND = "found"  # laporan barang ditemukan
+# ---- Jenis Laporan ----
+TYPE_LOST = "lost"
+TYPE_FOUND = "found"
 
-# ---- Kategori barang ----
-CATEGORY_DOCUMENT = "Dokumen/ID"
-CATEGORY_FOOD = "Makanan"
-CATEGORIES = ["Elektronik", CATEGORY_DOCUMENT, "Dompet", "Pakaian", CATEGORY_FOOD, "Lainnya"]
+# ---- 7 Kategori Baku (Sesuai Desain Figma) ----
+CATEGORY_DOCUMENT = "Keys & Cards"
+CATEGORIES = [
+    "Electronics",
+    "Bags & Wallets",
+    "Keys & Cards",
+    "Bottles & Tumblers",
+    "Books & Stationery",
+    "Apparel & Accessories",
+    "Others",
+]
 
-# ---- Prioritas ----
-# Dokumen/ID, Elektronik, dan Dompet dianggap mendesak (bernilai tinggi / dibutuhkan segera).
+# ---- Prioritas Kategori ----
+# Electronics, Bags & Wallets, dan Keys & Cards mendapat prioritas tinggi
 PRIORITY_HIGH = "high"
 PRIORITY_NORMAL = "normal"
-HIGH_PRIORITY_CATEGORIES = {CATEGORY_DOCUMENT, "Elektronik", "Dompet"}
+HIGH_PRIORITY_CATEGORIES = {"Electronics", "Bags & Wallets", "Keys & Cards"}
 
-# Laporan dianggap "baru" selama sekian hari sejak dibuat
+# ---- Siklus Umur Laporan ----
+ACTIVE_DAYS = 7        # < 7 hari: tampil di Browse Items (Active)
+ARCHIVE_MAX_DAYS = 14  # 7-14 hari: otomatis pindah ke Archived; > 14 hari: dihapus permanen
 NEW_ITEM_DAYS = 3
 
-# ---- Posisi penyimpanan barang (khusus laporan Found) ----
-STORAGE_FINDER = "finder"      # masih dipegang penemu
-STORAGE_SECURITY = "security"  # sudah dititipkan ke pos satpam
-STORAGE_OPTIONS = {STORAGE_FINDER: "Dipegang Penemu",
-                   STORAGE_SECURITY: "Dititipkan di Pos Satpam"}
+# ---- Posisi Penyimpanan Barang (Khusus Laporan Found) ----
+STORAGE_LOCATION = "location"  # masih di ruang / lokasi kejadian
+STORAGE_SATPAM = "satpam"      # sudah dititipkan ke Pos Satpam
+STORAGE_OPTIONS = {
+    STORAGE_LOCATION: "Left at location",
+    STORAGE_SATPAM: "Handed to Pos Satpam",
+}
+
+# Alias kompatibilitas sementara untuk routes lama
+STORAGE_FINDER = STORAGE_LOCATION
+STORAGE_SECURITY = STORAGE_SATPAM
 
 
 def priority_for_category(category):
-    """Prioritas ditentukan otomatis dari kategori: High untuk Dokumen/ID, Elektronik, Dompet."""
+    """Prioritas ditentukan otomatis dari kategori."""
     return PRIORITY_HIGH if category in HIGH_PRIORITY_CATEGORIES else PRIORITY_NORMAL
+
+
+class User(db.Model):
+    """Tabel akun pengguna (mahasiswa)."""
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    npm = db.Column(db.String(10), nullable=True)  # 10 digit angka NPM mahasiswa
+    password_hash = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    items = db.relationship("Item", backref="reporter", lazy=True)
+
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
 
 
 class Item(db.Model):
@@ -51,62 +85,91 @@ class Item(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     report_type = db.Column(db.String(10), nullable=False)       # 'lost' / 'found'
-    name = db.Column(db.String(120), nullable=False)             # nama barang
-    description = db.Column(db.Text, nullable=False)             # deskripsi barang
-    # Lokasi dipecah menjadi dua kolom teks bebas:
-    floor_area = db.Column(db.String(150), nullable=False)       # Floor / Area, mis. "Gedung Baru Lt.1"
-    room_spot = db.Column(db.String(150), nullable=True)         # Room / Spot, mis. "Ruang A1.01" (opsional)
-    event_date = db.Column(db.Date, nullable=False)              # tanggal terakhir terlihat / ditemukan
-    photo_filename = db.Column(db.String(255), nullable=True)    # nama file foto (opsional)
-    category = db.Column(db.String(30), nullable=False, default="Lainnya")        # lihat CATEGORIES
-    priority = db.Column(db.String(10), nullable=False, default=PRIORITY_NORMAL)  # 'high' / 'normal'
-    # Khusus laporan Found: 'finder' atau 'security'. Untuk laporan Lost nilainya None.
+    name = db.Column(db.String(120), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    floor_area = db.Column(db.String(150), nullable=False)       # mis. "Gedung Baru Lt. 2"
+    room_spot = db.Column(db.String(150), nullable=True)         # mis. "Lab Komputer 2"
+    event_date = db.Column(db.Date, nullable=False)
+    photo_filename = db.Column(db.String(255), nullable=True)
+    category = db.Column(db.String(40), nullable=False, default="Others")
+    priority = db.Column(db.String(10), nullable=False, default=PRIORITY_NORMAL)
+    # Khusus laporan Found: 'location' atau 'satpam'. Untuk Lost nilainya None.
     storage_status = db.Column(db.String(20), nullable=True)
-    reporter_name = db.Column(db.String(120), nullable=False)    # nama pelapor
-    # Kontak pelapor berupa EMAIL (bukan nomor HP) agar data pribadi tidak bocor.
-    # Diisi otomatis dari akun pengguna yang sedang login.
+    reporter_name = db.Column(db.String(120), nullable=False)
     reporter_email = db.Column(db.String(120), nullable=False, default="")
-    status = db.Column(db.String(20), nullable=False, default=STATUS_PENDING)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    status = db.Column(db.String(20), nullable=False, default=STATUS_PUBLISHED)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
-    # Relasi satu-ke-banyak: satu barang bisa punya banyak klaim.
-    # cascade="all, delete-orphan" -> kalau barang dihapus, klaimnya ikut terhapus.
     claims = db.relationship("Claim", backref="item", cascade="all, delete-orphan")
 
-    # ---- Properti bantu (dipakai di route & template) ----
+    # ---- Properti Umur & Status Siklus ----
+    @property
+    def age_days(self):
+        """Usia laporan dalam hari sejak dibuat."""
+        if not self.created_at:
+            return 0
+        return max(0, (datetime.utcnow() - self.created_at).days)
+
+    @property
+    def is_active_item(self):
+        """True jika masih berstatus published dan berusia < 7 hari."""
+        return self.status == STATUS_PUBLISHED and self.age_days < ACTIVE_DAYS
+
+    @property
+    def is_archived(self):
+        """True jika masih berstatus published dan berusia 7-14 hari."""
+        return (self.status == STATUS_PUBLISHED and
+                ACTIVE_DAYS <= self.age_days <= ARCHIVE_MAX_DAYS)
+
+    @property
+    def is_expired(self):
+        """True jika belum diklaim dan sudah melewati batas 14 hari."""
+        return self.status == STATUS_PUBLISHED and self.age_days > ARCHIVE_MAX_DAYS
+
+    @property
+    def days_until_archive(self):
+        """Sisa hari sebelum otomatis masuk ke Archived."""
+        return max(0, ACTIVE_DAYS - self.age_days)
+
+    @property
+    def days_until_delete(self):
+        """Sisa hari sebelum terhapus permanen dari Archived (minimal 1 hari)."""
+        return max(1, ARCHIVE_MAX_DAYS - self.age_days)
+
+    # ---- Properti Tampilan ----
     @property
     def is_high_priority(self):
-        """True jika prioritas High/Urgent."""
         return self.priority == PRIORITY_HIGH
 
     @property
     def is_new(self):
-        """True jika laporan dibuat dalam NEW_ITEM_DAYS hari terakhir."""
         return (self.created_at is not None and
                 self.created_at >= datetime.utcnow() - timedelta(days=NEW_ITEM_DAYS))
 
     @property
     def is_sensitive(self):
-        """True jika fotonya perlu disamarkan di halaman publik (kategori Dokumen/ID)."""
+        """Foto kategori Keys & Cards (KTM/ID) disamarkan untuk publik."""
         return self.category == CATEGORY_DOCUMENT
 
     @property
     def location_display(self):
-        """Lokasi untuk ditampilkan: 'Gedung Baru Lt.1 - Ruang A1.01' (atau hanya area jika tanpa ruangan)."""
         if self.room_spot:
-            return f"{self.floor_area} - {self.room_spot}"
+            return f"{self.floor_area} • {self.room_spot}"
         return self.floor_area
 
     @property
     def storage_label(self):
-        """Teks posisi barang untuk laporan Found, mis. 'Dititipkan di Pos Satpam'. None untuk Lost."""
         if self.report_type != TYPE_FOUND:
             return None
         return STORAGE_OPTIONS.get(self.storage_status)
 
     @property
+    def is_at_satpam(self):
+        return self.report_type == TYPE_FOUND and self.storage_status == STORAGE_SATPAM
+
+    @property
     def has_approved_claim(self):
-        """True jika sudah ada klaim yang disetujui admin untuk barang ini."""
         return any(c.status == "approved" for c in self.claims)
 
     def __repr__(self):
@@ -114,52 +177,29 @@ class Item(db.Model):
 
 
 class Claim(db.Model):
-    """Tabel pengajuan klaim atas barang yang ditemukan."""
+    """Tabel pengajuan klaim (dipertahankan untuk kompatibilitas database lama)."""
     __tablename__ = "claims"
 
     id = db.Column(db.Integer, primary_key=True)
     item_id = db.Column(db.Integer, db.ForeignKey("items.id"), nullable=False)
-    claimant_name = db.Column(db.String(120), nullable=False)    # nama lengkap pengklaim
-    contact = db.Column(db.String(120), nullable=False)          # kontak pengklaim
-    message = db.Column(db.Text, nullable=False)                 # bukti kepemilikan
-    status = db.Column(db.String(20), nullable=False, default="pending")  # pending/approved/rejected
+    claimant_name = db.Column(db.String(120), nullable=False)
+    contact = db.Column(db.String(120), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="pending")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-
-class User(db.Model):
-    """
-    Tabel akun pengguna (mahasiswa). Dipakai untuk login sebelum membuat laporan,
-    dan emailnya otomatis menjadi kontak pelapor. Password disimpan sebagai hash.
-    """
-    __tablename__ = "users"
-
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(120), nullable=False)
-    email = db.Column(db.String(120), unique=True, nullable=False)  # selalu disimpan huruf kecil
-    password_hash = db.Column(db.String(255), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-    def set_password(self, password):
-        """Mengubah password biasa menjadi hash sebelum disimpan."""
-        self.password_hash = generate_password_hash(password)
-
-    def check_password(self, password):
-        """Membandingkan password yang diketik dengan hash di database."""
-        return check_password_hash(self.password_hash, password)
 
 
 class Admin(db.Model):
-    """Tabel akun admin. Password disimpan dalam bentuk hash, bukan teks asli."""
+    """Tabel akun admin (Pos Satpam Fasilkom UI)."""
     __tablename__ = "admins"
 
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(50), unique=True, nullable=False)
+    username = db.Column(db.String(120), unique=True, nullable=False)
+    name = db.Column(db.String(120), nullable=False, default="Pos Satpam Fasilkom UI")
     password_hash = db.Column(db.String(255), nullable=False)
 
     def set_password(self, password):
-        """Mengubah password biasa menjadi hash sebelum disimpan."""
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
-        """Membandingkan password yang diketik dengan hash di database."""
         return check_password_hash(self.password_hash, password)

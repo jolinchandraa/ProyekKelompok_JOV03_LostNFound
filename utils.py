@@ -1,6 +1,6 @@
 """
 utils.py
-Fungsi bantu yang dipakai di beberapa route: upload foto & proteksi halaman admin.
+Fungsi bantu yang dipakai di beberapa route: upload foto, privacy blur, validasi, & proteksi halaman.
 """
 import os
 import re
@@ -13,16 +13,15 @@ from models import db, User
 
 
 def allowed_file(filename):
-    """True jika ekstensi file termasuk yang diperbolehkan (png/jpg/dll)."""
+    """True jika ekstensi file termasuk yang diperbolehkan (png/jpg/jpeg/gif/webp)."""
     return ("." in filename and
             filename.rsplit(".", 1)[1].lower() in current_app.config["ALLOWED_EXTENSIONS"])
 
 
 def save_photo(file):
     """
-    Menyimpan foto yang diunggah ke static/uploads.
-    Mengembalikan nama file baru, atau None jika tidak ada file / format salah.
-    Nama file diganti UUID supaya tidak bentrok dan tidak berbahaya.
+    Menyimpan foto yang diunggah ke folder uploads.
+    Mengembalikan nama file UUID baru, atau None jika tidak ada file / format salah.
     """
     if not file or file.filename == "":
         return None
@@ -44,10 +43,7 @@ def delete_photo(filename):
 
 
 def admin_required(view):
-    """
-    Decorator untuk melindungi route admin.
-    Jika belum login (tidak ada 'admin_id' di session), pengguna dialihkan ke halaman login.
-    """
+    """Melindungi route admin agar hanya bisa diakses jika sudah login sebagai admin."""
     @wraps(view)
     def wrapped(*args, **kwargs):
         if "admin_id" not in session:
@@ -60,28 +56,20 @@ def admin_required(view):
 # ------------------------------------------------------------ PRIVACY BLUR
 def photo_is_blurred(item):
     """
-    Menentukan apakah foto sebuah barang harus disamarkan untuk pengunjung saat ini.
-    Foto kategori Dokumen/ID disamarkan, KECUALI:
-      - pengunjung adalah admin (sudah login), atau
-      - klaim atas barang tersebut sudah disetujui.
-    Fungsi ini juga didaftarkan sebagai fungsi global Jinja (lihat app.py)
-    agar template bisa menampilkan keterangan "foto disamarkan".
+    Foto kategori Keys & Cards (KTM/ID) disamarkan untuk publik,
+    kecuali pengunjung adalah admin atau barang sudah berstatus claimed.
     """
     if not item.is_sensitive:
         return False
     if "admin_id" in session:
         return False
-    if item.has_approved_claim:
+    if item.status == "claimed" or item.has_approved_claim:
         return False
     return True
 
 
 def blurred_photo_response(path):
-    """
-    Membuat versi BURAM dari foto di server (bukan hanya CSS), sehingga pengunjung
-    tidak bisa membuka foto asli lewat 'Inspect Element' atau URL langsung.
-    Foto diperkecil dulu (maks 400px) lalu diburamkan dengan Gaussian blur.
-    """
+    """Membuat versi buram dari foto di server menggunakan Gaussian blur."""
     img = Image.open(path).convert("RGB")
     img.thumbnail((400, 400))
     img = img.filter(ImageFilter.GaussianBlur(radius=14))
@@ -91,24 +79,26 @@ def blurred_photo_response(path):
     buffer.seek(0)
 
     response = send_file(buffer, mimetype="image/jpeg")
-    response.headers["Cache-Control"] = "no-store"  # jangan di-cache, status bisa berubah
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 
-# ------------------------------------------------------------ AKUN PENGGUNA
+# ------------------------------------------------------------ AKUN & VALIDASI
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def valid_email(email):
-    """True jika email berformat wajar (ada @ dan domain bertitik) dan tidak terlalu panjang."""
+    """True jika email berformat valid dan panjangnya <= 120 karakter."""
     return bool(email) and len(email) <= 120 and EMAIL_PATTERN.match(email) is not None
 
 
+def valid_npm(npm):
+    """True jika NPM terdiri dari tepat 10 digit angka."""
+    return bool(npm) and npm.isdigit() and len(npm) == 10
+
+
 def is_safe_next(target):
-    """
-    Memastikan alamat tujuan setelah login ('?next=...') adalah alamat DI DALAM situs ini
-    (diawali satu '/'), supaya tidak bisa dipakai untuk mengalihkan pengguna ke situs lain.
-    """
+    """Memastikan URL redirect setelah login aman (relatif di dalam situs ini)."""
     return bool(target) and target.startswith("/") and not target.startswith("//") and "\\" not in target
 
 
@@ -120,19 +110,16 @@ def current_user():
 
 def login_required(view):
     """
-    Decorator untuk route yang hanya boleh dipakai pengguna yang sudah login
-    (contoh: membuat laporan). Guest dialihkan ke halaman login dengan flash message,
-    dan setelah login dikembalikan ke halaman yang tadi dituju (parameter next).
-    Admin yang sudah login juga dianggap boleh, karena bukan guest.
-    Pengguna yang login tersedia di view sebagai g.user (None jika yang login admin).
+    Decorator untuk halaman khusus pengguna yang sudah login (seperti Report, My Activity, My Profile).
+    Guest dialihkan ke halaman Sign In dan otomatis kembali setelah login.
     """
     @wraps(view)
     def wrapped(*args, **kwargs):
         user = current_user()
         if user is None and "admin_id" not in session:
-            session.pop("user_id", None)    # bersihkan sisa session yang sudah tidak valid
+            session.pop("user_id", None)
             session.pop("user_name", None)
-            flash("Silakan login terlebih dahulu untuk membuat laporan.", "warning")
+            flash("Silakan login terlebih dahulu untuk melanjutkan.", "warning")
             return redirect(url_for("auth.login", next=request.full_path.rstrip("?")))
         g.user = user
         return view(*args, **kwargs)
