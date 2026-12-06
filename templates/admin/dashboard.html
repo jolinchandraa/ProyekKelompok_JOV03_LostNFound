@@ -1,20 +1,131 @@
+
 {% extends "base.html" %}
+
+{% block title %}Admin Dashboard | LostnFound{% endblock %}
+
 {% block content %}
-<h1>Dashboard Admin</h1>
-<div class="stats">
-  <a class="stat" href="{{ url_for('admin.items', status='pending') }}"><b>{{ counts['pending'] }}</b>Pending</a>
-  <a class="stat" href="{{ url_for('admin.items', status='published') }}"><b>{{ counts['published'] }}</b>Published</a>
-  <a class="stat" href="{{ url_for('admin.items', status='claimed') }}"><b>{{ counts['claimed'] }}</b>Claimed</a>
-  <a class="stat" href="{{ url_for('admin.claims') }}"><b>{{ pending_claims }}</b>Klaim menunggu</a>
+
+<div class="admin-dashboard">
+
+    <!-- HEADER -->
+    <div class="dashboard-heading">
+        <div>
+            <h1>Admin Report Management</h1>
+            <p>Monitor and manage all lost and found item reports.</p>
+        </div>
+    </div>
+
+    <!-- STATISTICS -->
+    <div class="dashboard-stats">
+
+        <a href="{{ url_for('admin.items') }}" class="dashboard-stat">
+            <span>Total Reports</span>
+            <strong>
+                {{ counts['pending'] + counts['published'] + counts['claimed'] }}
+            </strong>
+            <small>All reports</small>
+        </a>
+
+        <a href="{{ url_for('admin.items', status='pending') }}"
+           class="dashboard-stat">
+            <span>Pending</span>
+            <strong>{{ counts['pending'] }}</strong>
+            <small>Waiting for review</small>
+        </a>
+
+        <a href="{{ url_for('admin.items', status='published') }}"
+           class="dashboard-stat">
+            <span>Published</span>
+            <strong>{{ counts['published'] }}</strong>
+            <small>Active reports</small>
+        </a>
+
+        <a href="{{ url_for('admin.items', status='claimed') }}"
+           class="dashboard-stat">
+            <span>Claimed</span>
+            <strong>{{ counts['claimed'] }}</strong>
+            <small>Successfully claimed</small>
+        </a>
+
+        <a href="{{ url_for('admin.claims') }}"
+           class="dashboard-stat">
+            <span>Pending Claims</span>
+            <strong>{{ pending_claims }}</strong>
+            <small>Waiting for verification</small>
+        </a>
+
+    </div>
+
+    <!-- RECENT REPORTS -->
+    <div class="dashboard-section">
+
+        <div class="dashboard-section-header">
+            <div>
+                <h2>Recent Reports</h2>
+                <p>Latest reported lost and found items.</p>
+            </div>
+
+            <a href="{{ url_for('admin.items') }}"
+               class="dashboard-view-all">
+                View All Reports →
+            </a>
+        </div>
+
+        <div class="dashboard-table-wrapper">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Item</th>
+                        <th>Report Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for i in latest_items %}
+                    <tr>
+                        <td>#{{ i.id }}</td>
+
+                        <td>
+                            <strong>{{ i.name }}</strong>
+                        </td>
+
+                        <td>
+                            {{ i.report_type }}
+                        </td>
+
+                        <td>
+                            <span class="dashboard-status status-{{ i.status }}">
+                                {{ i.status }}
+                            </span>
+                        </td>
+                    </tr>
+
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="dashboard-empty">
+                            No reports available yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="dashboard-actions">
+        <a href="{{ url_for('admin.items') }}">
+            Manage All Reports →
+        </a>
+
+        <a href="{{ url_for('admin.claims') }}">
+            Review Claims →
+        </a>
+    </div>
+
 </div>
 
-<h2>Laporan terbaru</h2>
-<table>
-  <tr><th>ID</th><th>Nama</th><th>Jenis</th><th>Status</th></tr>
-  {% for i in latest_items %}
-  <tr><td>{{ i.id }}</td><td>{{ i.name }}</td><td>{{ i.report_type }}</td><td>{{ i.status }}</td></tr>
-  {% endfor %}
-</table>
-<p><a href="{{ url_for('admin.items') }}">Kelola semua barang</a> ·
-   <a href="{{ url_for('admin.claims') }}">Kelola klaim</a></p>
 {% endblock %}

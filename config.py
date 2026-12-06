@@ -25,5 +25,5 @@ class Config:
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # batas ukuran upload: 5 MB
 
     # Akun admin awal (dibuat otomatis jika belum ada di database)
-    DEFAULT_ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
-    DEFAULT_ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+    DEFAULT_ADMIN_EMAIL = "admin@gmail.com"
+    DEFAULT_ADMIN_PASSWORD = "admin123"

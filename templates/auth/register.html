@@ -1,14 +1,116 @@
+
 {% extends "base.html" %}
+
+{% block title %}Create Account | LostnFound{% endblock %}
+
 {% block content %}
-<h1>Daftar Akun</h1>
-<form method="post">
-  <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
-  <label>Nama lengkap <input name="name" value="{{ form.get('name','') }}" required autofocus></label>
-  <label>Email <input type="email" name="email" value="{{ form.get('email','') }}" required></label>
-  <small class="muted">Email ini akan menjadi kontak pelapor pada laporan yang kamu buat.</small>
-  <label>Password (minimal 6 karakter) <input type="password" name="password" required></label>
-  <label>Ulangi password <input type="password" name="confirm" required></label>
-  <p><button type="submit">Daftar</button></p>
-</form>
-<p>Sudah punya akun? <a href="{{ url_for('auth.login', next=request.args.get('next', '')) }}">Login</a>.</p>
+
+<div class="register-page">
+
+
+<!-- BAGIAN KIRI -->
+<section class="register-intro">
+
+<img
+    class="register-illustration"
+    src="{{ url_for('static', filename='uploads/LostnFound_ Making Lost Items Found.png') }}"
+    alt="LostnFound illustration">
+</section>
+
+
+    <!-- BAGIAN KANAN -->
+    <section class="register-form-section">
+
+        <a href="{{ url_for('public.index') }}" class="register-back">
+            ← Back to Homepage
+        </a>
+
+        <div class="register-card">
+
+            <a href="{{ url_for('public.index') }}" class="register-logo">
+                <span class="register-logo-icon">⌕</span>
+                <span>LostnFound</span>
+            </a>
+
+            <h2>Create an account</h2>
+
+            <p class="register-subtitle">
+                Register with your Gmail to report items.
+            </p>
+
+            <form method="post" class="register-form">
+
+                <input
+                    type="hidden"
+                    name="next"
+                    value="{{ request.args.get('next', '') }}">
+
+                <div class="register-field">
+                    <label for="name">Full Name</label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        placeholder="Enter your full name"
+                        value="{{ form.get('name', '') }}"
+                        required
+                        autofocus>
+                </div>
+
+                <div class="register-field">
+                    <label for="email">Email</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="nama@gmail.com"
+                        value="{{ form.get('email', '') }}"
+                        required>
+                </div>
+
+                <div class="register-field">
+                    <label for="npm">NPM</label>
+                    <input
+                        type="text"
+                        id="npm"
+                        name="npm"
+                        placeholder="e.g. 260680670">
+                </div>
+
+                <div class="register-field">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password"
+                        minlength="6"
+                        required
+                        oninput="document.getElementById('confirm').value = this.value;">
+                </div>
+
+                <!-- Tetap dikirim untuk memenuhi kebutuhan backend -->
+                <input
+                    type="hidden"
+                    id="confirm"
+                    name="confirm">
+
+                <button type="submit" class="register-submit">
+                    Create Account
+                </button>
+
+            </form>
+
+            <p class="register-login">
+                Already have an account?
+                <a href="{{ url_for('auth.login', next=request.args.get('next', '')) }}">
+                    Sign In
+                </a>
+            </p>
+
+        </div>
+    </section>
+
+</div>
+
 {% endblock %}

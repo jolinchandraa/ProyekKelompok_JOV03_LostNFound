@@ -104,11 +104,20 @@ def create_app():
         db.create_all()
         migrate_items_table()
         sync_legacy_data()
-        if not Admin.query.filter_by(username=app.config["DEFAULT_ADMIN_USERNAME"]).first():
-            admin = Admin(username=app.config["DEFAULT_ADMIN_USERNAME"])
-            admin.set_password(app.config["DEFAULT_ADMIN_PASSWORD"])
+        admin_email = app.config["DEFAULT_ADMIN_EMAIL"].strip().lower()
+        admin_password = app.config["DEFAULT_ADMIN_PASSWORD"]
+
+        admin = Admin.query.first()
+
+        if admin:
+            admin.username = admin_email
+            admin.set_password(admin_password)
+        else:
+            admin = Admin(username=admin_email)
+            admin.set_password(admin_password)
             db.session.add(admin)
-            db.session.commit()
+
+        db.session.commit()
 
     return app
 

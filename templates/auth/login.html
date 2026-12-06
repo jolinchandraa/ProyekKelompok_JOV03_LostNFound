@@ -1,12 +1,78 @@
+
 {% extends "base.html" %}
+
+{% block title %}Sign In | LostNFound{% endblock %}
+
 {% block content %}
-<h1>Login</h1>
-<!-- action kosong = kirim ke URL saat ini, sehingga parameter ?next=... ikut terbawa -->
-<form method="post">
-  <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
-  <label>Email <input type="email" name="email" value="{{ form.get('email','') }}" required autofocus></label>
-  <label>Password <input type="password" name="password" required></label>
-  <p><button type="submit">Login</button></p>
-</form>
-<p>Belum punya akun? <a href="{{ url_for('auth.register', next=request.args.get('next', '')) }}">Daftar di sini</a>.</p>
+
+<div class="login-page">
+
+    <a href="{{ url_for('public.index') }}" class="back-home">
+        ← Back to Homepage
+    </a>
+
+    <div class="login-card">
+
+        <a href="{{ url_for('public.index') }}" class="login-logo">
+            <span class="login-logo-icon">⌕</span>
+            <span>LostNFound</span>
+        </a>
+
+        <h1>Sign in to your account</h1>
+
+        <p class="login-subtitle">
+            Enter your Gmail and password.
+        </p>
+
+        <form method="post" class="login-form">
+
+            <input
+                type="hidden"
+                name="next"
+                value="{{ request.args.get('next', '') }}">
+
+            <div class="login-field">
+                <label for="email">Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="nama@gmail.com"
+                    value="{{ form.get('email', '') }}"
+                    required
+                    autofocus>
+            </div>
+
+            <div class="login-field">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required>
+            </div>
+
+            <button type="submit" class="login-submit">
+                Sign in
+            </button>
+
+        </form>
+
+        <p class="login-register">
+            Don't have an account?
+            <a href="{{ url_for('auth.register', next=request.args.get('next', '')) }}">
+                Register
+            </a>
+        </p>
+
+    </div>
+
+    <p class="admin-login">
+        Campus Security / Admin?
+        <a href="{{ url_for('admin.login') }}">Sign in here →</a>
+    </p>
+
+</div>
+
 {% endblock %}

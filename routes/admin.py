@@ -23,21 +23,28 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 # ---------------------------------------------------------------- AUTH
 @admin_bp.route("/login", methods=["GET", "POST"])
 def login():
-    """Halaman login admin. Jika cocok, simpan id admin di session."""
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
+        email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
-        admin = Admin.query.filter_by(username=username).first()
+
+        admin = Admin.query.filter_by(username=email).first()
+
+        print("EMAIL DITERIMA:", email)
+        print("ADMIN DITEMUKAN:", admin is not None)
 
         if admin and admin.check_password(password):
-            session.clear()                  # bersihkan session lama
-            session["admin_id"] = admin.id   # tanda bahwa admin sudah login
+            session.clear()
+            session["admin_id"] = admin.id
+
+            print("LOGIN BERHASIL, ADMIN ID:", admin.id)
+
             flash("Login berhasil.", "success")
             return redirect(url_for("admin.dashboard"))
-        flash("Username atau password salah.", "danger")
+
+        print("LOGIN GAGAL")
+        flash("Email atau password salah.", "danger")
+
     return render_template("admin/login.html")
-
-
 @admin_bp.route("/logout")
 def logout():
     """Logout: hapus semua data session."""

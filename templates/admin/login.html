@@ -1,9 +1,61 @@
+
 {% extends "base.html" %}
+
+{% block title %}Admin Sign In | LostnFound{% endblock %}
+
 {% block content %}
-<h1>Login Admin</h1>
-<form method="post">
-  <label>Username <input name="username" required autofocus></label>
-  <label>Password <input type="password" name="password" required></label>
-  <p><button type="submit">Login</button></p>
-</form>
+<div class="admin-login-page">
+
+    <a href="{{ url_for('public.index') }}" class="admin-back-home">
+        ← Back to Homepage
+    </a>
+
+    <div class="admin-login-card">
+
+        <a href="{{ url_for('public.index') }}" class="admin-login-logo">
+            <span>⌕</span>
+            LostnFound
+        </a>
+
+        <h1>Admin Sign In</h1>
+
+        <p class="admin-login-subtitle">
+            Sign in with your admin credentials.
+        </p>
+
+        <form method="post" class="admin-login-form">
+
+            <div class="admin-login-field">
+                <label for="email">Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="nama@gmail.com"
+                    required
+                    autofocus>
+            </div>
+
+            <div class="admin-login-field">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required>
+            </div>
+
+            <button type="submit">Sign in</button>
+
+        </form>
+
+    </div>
+
+    <p class="admin-login-footer">
+        Not an admin?
+        <a href="{{ url_for('auth.login') }}">User Sign in →</a>
+    </p>
+
+</div>
 {% endblock %}

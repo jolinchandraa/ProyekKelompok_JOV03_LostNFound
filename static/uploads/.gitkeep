@@ -1,0 +1,12 @@
+
+.register-illustration {
+    width: 100%;
+    max-width: 500px;
+    margin: 20px auto 0;
+}
+
+.register-illustration svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
