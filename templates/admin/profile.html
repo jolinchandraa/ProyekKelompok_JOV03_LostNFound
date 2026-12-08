@@ -1,0 +1,73 @@
+
+{% extends "base.html" %}
+
+{% block title %}Admin Profile | LostNFound{% endblock %}
+
+{% block content %}
+<div class="admin-profile-page">
+
+    <a href="{{ url_for('admin.dashboard') }}" class="profile-back-link">
+        ← Back to Menu
+    </a>
+
+    <section class="admin-profile-card">
+
+        <div class="profile-shield">
+            <svg viewBox="0 0 24 24"
+                 width="22"
+                 height="22"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+                <path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/>
+                <path d="m9 12 2 2 4-4"/>
+            </svg>
+        </div>
+
+        <h1>Admin Profile</h1>
+
+        <p class="profile-subtitle">
+            Provisioned Pos Satpam Fasilkom UI administrator account.
+        </p>
+
+        <div class="profile-information">
+
+            <div class="profile-field">
+                <label>Admin Name</label>
+                <div class="profile-value">
+                    {{ admin.name if admin else "Pos Satpam Fasilkom UI" }}
+                </div>
+            </div>
+
+            <div class="profile-field">
+                <label>Email</label>
+                <div class="profile-value">
+                    {{ admin.username if admin else "-" }}
+                </div>
+            </div>
+
+            <div class="profile-field">
+                <label>Role</label>
+                <div class="profile-value">
+                    Administrator (Developer Provisioned)
+                </div>
+            </div>
+
+        </div>
+
+        <a href="{{ url_for('admin.dashboard') }}"
+           class="profile-management-button">
+            Go to Report Management →
+        </a>
+
+        <a href="{{ url_for('admin.logout') }}"
+           class="profile-logout-button">
+            Log Out
+        </a>
+
+    </section>
+</div>
+{% endblock %}

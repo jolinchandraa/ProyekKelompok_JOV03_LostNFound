@@ -29,8 +29,7 @@
             <input
                 type="hidden"
                 name="next"
-                value="{{ request.args.get('next', '') }}">
-
+                value="{{ request.values.get('next', '') or request.args.get('next', '') }}"> 
             <div class="login-field">
                 <label for="email">Email</label>
                 <input

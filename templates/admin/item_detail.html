@@ -1,0 +1,206 @@
+
+{% extends "base.html" %}
+
+{% block title %}Item Details | LostnFound{% endblock %}
+
+{% block content %}
+
+<div class="admin-detail-page">
+
+    <!-- PAGE HEADER -->
+    <div class="admin-detail-heading">
+        <div>
+            <a href="{{ url_for('admin.dashboard') }}" class="admin-back-link">
+                ← Back to Manage Reports
+            </a>
+            <h1>Item Details</h1>
+            <p>View report information and reporter details.</p>
+        </div>
+
+        <div class="admin-detail-header-actions">
+            <a href="{{ url_for('admin.edit_item', item_id=item.id) }}"
+               class="admin-detail-edit-button">
+                Edit Report
+            </a>
+        </div>
+    </div>
+
+    <!-- ITEM INFORMATION -->
+    <div class="admin-detail-grid">
+
+        <!-- LEFT: ITEM PHOTO -->
+        <section class="admin-detail-card admin-detail-photo-card">
+
+            <h2>Item Photo</h2>
+
+            {% if item.photo_filename %}
+                <img
+                    src="{{ url_for('public.photo', item_id=item.id) }}"
+                    alt="{{ item.name }}"
+                    class="admin-detail-photo"
+                >
+            {% else %}
+                <div class="admin-detail-no-photo">
+                    <span>📦</span>
+                    <p>No photo uploaded</p>
+                </div>
+            {% endif %}
+
+        </section>
+
+        <!-- RIGHT: ITEM DETAILS -->
+        <section class="admin-detail-card">
+
+            <div class="admin-detail-title-row">
+                <div>
+                    <span class="admin-detail-label">ITEM NAME</span>
+                    <h2>{{ item.name }}</h2>
+                    <span class="admin-detail-category">
+                        {{ item.category }}
+                    </span>
+                </div>
+
+                <span class="report-type-badge {{ item.report_type }}">
+                    {{ item.report_type }}
+                </span>
+            </div>
+
+            <div class="admin-detail-divider"></div>
+
+            <div class="admin-detail-information">
+
+                <div class="admin-detail-field">
+                    <span>Report Status</span>
+                    <strong>
+                        {% if item.status == 'claimed' %}
+                            Claimed
+                        {% elif item.is_archived %}
+                            Archived
+                        {% elif item.is_expired %}
+                            Expired
+                        {% else %}
+                            Active
+                        {% endif %}
+                    </strong>
+                </div>
+
+                <div class="admin-detail-field">
+                    <span>Category</span>
+                    <strong>{{ item.category }}</strong>
+                </div>
+
+                <div class="admin-detail-field">
+                    <span>Location</span>
+                    <strong>{{ item.location_display }}</strong>
+                </div>
+
+                <div class="admin-detail-field">
+                    <span>Date Last Seen / Found</span>
+                    <strong>{{ item.event_date.strftime('%d %B %Y') }}</strong>
+                </div>
+
+                {% if item.report_type == 'found' %}
+                <div class="admin-detail-field">
+                    <span>Storage Location</span>
+                    <strong>{{ item.storage_label or '-' }}</strong>
+                </div>
+                {% endif %}
+
+                <div class="admin-detail-field">
+                    <span>Report Created</span>
+                    <strong>
+                        {{ item.created_at.strftime('%d %B %Y, %H:%M') if item.created_at else '-' }}
+                    </strong>
+                </div>
+
+            </div>
+
+            <div class="admin-detail-divider"></div>
+
+            <div class="admin-detail-description">
+                <span class="admin-detail-label">DESCRIPTION</span>
+                <p>{{ item.description }}</p>
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- REPORTER INFORMATION -->
+    <section class="admin-detail-card admin-reporter-card">
+
+        <div class="admin-detail-section-heading">
+            <div>
+                <h2>Reporter Information</h2>
+                <p>Personal information of the person who submitted this report.</p>
+            </div>
+        </div>
+
+        <div class="admin-reporter-grid">
+
+            <div class="admin-detail-field">
+                <span>Full Name</span>
+                <strong>{{ item.reporter_name }}</strong>
+            </div>
+
+            <div class="admin-detail-field">
+                <span>Email Address</span>
+                <strong>{{ item.reporter_email or '-' }}</strong>
+            </div>
+
+            <div class="admin-detail-field">
+                <span>Student ID (NPM)</span>
+                <strong>{{ reporter_npm }}</strong>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- ADMIN ACTIONS -->
+    <section class="admin-detail-card admin-detail-actions-card">
+
+        <h2>Report Actions</h2>
+
+        <div class="admin-detail-actions">
+
+            {% if item.status != 'claimed' %}
+            <form
+                method="POST"
+                action="{{ url_for('admin.mark_claimed', item_id=item.id) }}"
+                onsubmit="return confirm('Mark this item as claimed?');"
+            >
+                <button type="submit" class="admin-claim-button">
+                    Mark as Claimed
+                </button>
+            </form>
+            {% else %}
+            <span class="admin-verified-label">
+                Verified by Satpam
+            </span>
+            {% endif %}
+
+            <a
+                href="{{ url_for('admin.edit_item', item_id=item.id) }}"
+                class="admin-detail-edit-button"
+            >
+                Edit Report
+            </a>
+
+            <form
+                method="POST"
+                action="{{ url_for('admin.delete_item', item_id=item.id) }}"
+                onsubmit="return confirm('Are you sure you want to permanently delete this report?');"
+            >
+                <button type="submit" class="admin-delete-button">
+                    Delete Report
+                </button>
+            </form>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}

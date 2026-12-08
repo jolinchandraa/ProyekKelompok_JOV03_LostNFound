@@ -1,0 +1,176 @@
+
+{% extends "base.html" %}
+
+{% block title %}Report Found Item | LostnFound{% endblock %}
+
+{% block content %}
+
+<div class="found-page">
+
+    <a href="{{ url_for('admin.dashboard') }}" class="found-back-link">
+        ← Back to Manage Reports
+    </a>
+
+    <div class="found-form-card">
+
+        <div class="found-form-heading">
+            <h1>Report Found Item</h1>
+            <p>
+                Log a found item handed to Pos Satpam so its owner can claim it.
+            </p>
+        </div>
+
+        <form method="POST"
+              enctype="multipart/form-data"
+              class="found-form">
+
+            <!-- ITEM NAME -->
+            <div class="found-form-group">
+                <label for="name">
+                    Item Name <span>*</span>
+                </label>
+
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="e.g. Black Backpack"
+                    value="{{ form.get('name', '') }}"
+                    maxlength="120"
+                    required
+                >
+            </div>
+
+            <!-- CATEGORY -->
+            <div class="found-form-group">
+                <label for="category">Category</label>
+
+                <select id="category" name="category" required>
+                    <option value="">Select a category</option>
+
+                    {% for category in categories %}
+                    <option value="{{ category }}"
+                        {% if form.get('category', '') == category %}selected{% endif %}>
+                        {{ category }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <!-- LOCATION -->
+            <div class="found-form-group">
+                <label for="location">
+                    Location <span>*</span>
+                </label>
+
+                <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    placeholder="e.g. Building A, 3rd Floor, Room 03"
+                    value="{{ form.get('location', form.get('floor_area', '')) }}"
+                    maxlength="150"
+                    required
+                >
+            </div>
+
+            <!-- DATE -->
+            <div class="found-form-group">
+                <label for="event_date">
+                    Date <span>*</span>
+                </label>
+
+                <input
+                    type="date"
+                    id="event_date"
+                    name="event_date"
+                    value="{{ form.get('event_date', '') }}"
+                    max="{{ today if today is defined else '' }}"
+                    required
+                >
+            </div>
+
+            <!-- DESCRIPTION -->
+            <div class="found-form-group">
+                <label for="description">Description (Optional)</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="4"
+                    placeholder="Describe the found item..."
+                >{{ form.get('description', '') }}</textarea>
+            </div>
+
+            <!-- PHOTO UPLOAD -->
+            <div class="found-form-group">
+                <label for="photo">Photo Upload (Optional)</label>
+
+                <label for="photo" class="found-upload-area">
+                    <span class="found-upload-icon">⇧</span>
+                    <span class="found-upload-main">
+                        Click to upload or drag and drop
+                    </span>
+                    <span class="found-upload-sub">
+                        PNG or JPG
+                    </span>
+                </label>
+
+                <input
+                    type="file"
+                    id="photo"
+                    name="photo"
+                    accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
+                    class="found-file-input"
+                >
+
+                <p id="found-file-name" class="found-file-name"></p>
+            </div>
+
+            <!-- SUBMIT -->
+            <button type="submit" class="found-submit-button">
+                Publish Found Item →
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+    const photoInput = document.getElementById("photo");
+    const fileName = document.getElementById("found-file-name");
+
+    photoInput.addEventListener("change", function () {
+        if (this.files.length > 0) {
+            fileName.textContent = this.files[0].name;
+        } else {
+            fileName.textContent = "";
+        }
+    });
+
+    const uploadArea = document.querySelector(".found-upload-area");
+
+    uploadArea.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        this.classList.add("dragging");
+    });
+
+    uploadArea.addEventListener("dragleave", function () {
+        this.classList.remove("dragging");
+    });
+
+    uploadArea.addEventListener("drop", function (event) {
+        event.preventDefault();
+        this.classList.remove("dragging");
+
+        if (event.dataTransfer.files.length > 0) {
+            photoInput.files = event.dataTransfer.files;
+            fileName.textContent = photoInput.files[0].name;
+        }
+    });
+</script>
+
+{% endblock %}

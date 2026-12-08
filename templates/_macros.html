@@ -13,16 +13,19 @@
 {% endmacro %}
 
 {# Foto lewat route /photo/<id>; server yang memutuskan buram atau jelas #}
+
 {% macro photo(item, css_class="") %}
   {% if item.photo_filename %}
     <div class="photo-wrap">
       <img class="{{ css_class }}" src="{{ url_for('public.photo', item_id=item.id) }}" alt="Foto {{ item.name }}">
+
       {% if photo_is_blurred(item) %}
         <span class="photo-note">Foto disamarkan demi privasi</span>
       {% endif %}
     </div>
   {% endif %}
 {% endmacro %}
+
 
 {# Kartu satu barang. reasons/label diisi hanya pada daftar rekomendasi matching #}
 {% macro item_card(item, label=None, reasons=None) %}

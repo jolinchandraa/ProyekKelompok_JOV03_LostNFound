@@ -1,45 +1,250 @@
+
 {% extends "base.html" %}
 {% from "_macros.html" import badges, photo, item_card with context %}
+
 {% block content %}
-<h1>{{ item.name }}</h1>
-<p>{{ badges(item) }}</p>
+<div class="detail-page">
 
-{{ photo(item, "detail-img") }}
+    <a href="{{ url_for('public.index') }}" class="detail-back">
+        ← Back to Browse Items
+    </a>
 
-<p><b>Item ID:</b> {{ item.id }}</p>
-<p><b>Jenis:</b> {{ item.report_type|upper }} &nbsp; <b>Status:</b> {{ item.status }}</p>
-<p><b>Kategori:</b> {{ item.category }}</p>
-<p><b>Floor / Area:</b> {{ item.floor_area }}</p>
-{% if item.room_spot %}<p><b>Room / Spot:</b> {{ item.room_spot }}</p>{% endif %}
-{# Posisi barang: hanya ada untuk laporan Found #}
-{% if item.storage_label %}<p><b>Posisi barang saat ini:</b> <span class="badge storage">{{ item.storage_label }}</span></p>{% endif %}
-<p><b>Tanggal {{ 'terakhir terlihat' if item.report_type == 'lost' else 'ditemukan' }}:</b>
-   {{ item.event_date.strftime('%d-%m-%Y') }}</p>
-<p><b>Deskripsi:</b><br>{{ item.description }}</p>
-<p><b>Pelapor:</b> {{ item.reporter_name }}</p>
-{# Email pelapor hanya terlihat oleh pengguna yang sudah login (guest harus login dulu) #}
-{% if session.get('user_id') or session.get('admin_id') %}
-  {% if item.reporter_email %}
-    <p><b>Email pelapor:</b> <a href="mailto:{{ item.reporter_email }}">{{ item.reporter_email }}</a></p>
-  {% else %}
-    <p class="muted">Email pelapor tidak tersedia (laporan lama).</p>
-  {% endif %}
-{% else %}
-  <p class="muted"><a href="{{ url_for('auth.login', next=request.path) }}">Login</a> untuk melihat email pelapor.</p>
-{% endif %}
+    <div class="detail-layout">
 
-{# Tombol klaim hanya untuk barang Found yang masih Published #}
-{% if item.report_type == 'found' and item.status == 'published' %}
-  <p><a href="{{ url_for('public.claim', item_id=item.id) }}">Ajukan klaim barang ini</a></p>
-{% endif %}
+        <!-- FOTO BARANG -->
+        <div class="detail-photo">
+            {{ photo(item, "detail-img") }}
+        </div>
 
-{# Rekomendasi auto-matching: hanya untuk laporan Lost #}
-{% if item.report_type == 'lost' and item.status != 'claimed' %}
-  <h2>Mungkin barangmu sudah ditemukan</h2>
-  {% for m in matches %}
-    {{ item_card(m.item, m.label, m.reasons) }}
-  {% else %}
-    <p class="muted">Belum ada laporan Found yang cocok. Cek lagi nanti, daftar ini diperbarui otomatis.</p>
-  {% endfor %}
-{% endif %}
+        <!-- INFORMASI BARANG -->
+        <div class="detail-information">
+
+            <div class="detail-meta">
+                {{ badges(item) }}
+                <span>Active · Auto-archives | Dec 2026</span>
+            </div>
+
+            <h1>{{ item.name }}</h1>
+
+            <div class="detail-info-card">
+                <div>
+                    <span>Location</span>
+                    <strong>{{ item.floor_area }}</strong>
+                </div>
+
+                <div>
+                    <span>Date</span>
+                    <strong>{{ item.event_date.strftime('%d %b %Y') }}</strong>
+                </div>
+
+                <div>
+                    <span>Category</span>
+                    <strong>{{ item.category }}</strong>
+                </div>
+
+                <div>
+                    <span>Verified by</span>
+                    <strong>
+                        {% if item.report_type == 'found' and item.storage_status == 'satpam' %}
+                            Satpam Fasilkom UI
+                        {% else %}
+                            {{ item.reporter_name }}
+                        {% endif %}
+                    </strong>
+                </div>
+            </div>
+
+            {% if item.room_spot %}
+                <p><strong>Room / Spot:</strong> {{ item.room_spot }}</p>
+            {% endif %}
+
+            <div class="detail-description">
+                <h4>Description</h4>
+                <p>{{ item.description }}</p>
+            </div>
+
+            {% if item.report_type == 'found' and item.storage_label %}
+                <div class="detail-storage">
+                    <strong>
+                        {% if item.storage_status == 'satpam' %}
+                            Stored at Pos Satpam Fasilkom UI
+                        {% else %}
+                            Left at reported location
+                        {% endif %}
+                    </strong>
+
+                    <p>Please verify ownership before collecting.</p>
+                </div>
+
+                <button
+                    type="button"
+                    class="contact-satpam-button"
+                    id="open-satpam-modal">
+                    Contact Satpam →
+                </button>
+
+                {% if item.status == 'published' %}
+                    <form
+                        method="POST"
+                        action="{{ url_for('public.mark_claimed', item_id=item.id) }}"
+                        class="claimed-form">
+
+                        <button
+                            type="submit"
+                            class="mark-claimed-button"
+                            {% if not can_mark_claimed %}disabled{% endif %}>
+                            Mark as Claimed
+                        </button>
+                    </form>
+
+                    <p class="claimed-note">
+                        Only the reporter or Satpam can mark as claimed.
+                    </p>
+                {% endif %}
+            {% endif %}
+
+            {% if session.get('user_id') or session.get('admin_id') %}
+                {% if item.reporter_email %}
+                    <p class="detail-contact">
+                        <strong>Reporter:</strong> {{ item.reporter_name }}<br>
+                        <strong>Email:</strong>
+                        <a href="mailto:{{ item.reporter_email }}">
+                            {{ item.reporter_email }}
+                        </a>
+                    </p>
+                {% endif %}
+            {% else %}
+                <p class="muted">
+                    <a href="{{ url_for('auth.login', next=request.path) }}">
+                        Sign in
+                    </a>
+                    to view reporter contact details.
+                </p>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- REKOMENDASI AUTO MATCHING -->
+    {% if item.report_type == 'lost' and item.status != 'claimed' %}
+        <section class="detail-matches">
+            <h2>Mungkin barangmu sudah ditemukan</h2>
+
+            {% for m in matches %}
+                {{ item_card(m.item, m.label, m.reasons) }}
+            {% else %}
+                <p class="muted">
+                    Belum ada laporan Found yang cocok.
+                    Cek lagi nanti, daftar ini diperbarui otomatis.
+                </p>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+</div>
+
+
+<!-- MODAL CONTACT SATPAM -->
+<div class="satpam-modal-overlay" id="satpam-modal" aria-hidden="true">
+
+    <div class="satpam-modal-card" role="dialog" aria-modal="true"
+         aria-labelledby="satpam-modal-title">
+
+        <div class="satpam-modal-icon">☎</div>
+
+        <h3 id="satpam-modal-title">Contact Pos Satpam</h3>
+
+        <p class="satpam-modal-subtitle">
+            Coordinate via WhatsApp to verify your item.
+        </p>
+
+        <div class="satpam-contact-card">
+            <strong>Pos Satpam Fasilkom UI</strong>
+
+            <div class="satpam-phone-row">
+                <span id="satpam-phone">+62 123 456 789</span>
+
+                <button type="button" id="copy-satpam-phone">
+                    Copy
+                </button>
+            </div>
+
+            <small id="copy-feedback"></small>
+        </div>
+
+        <p class="satpam-modal-note">
+            Item: LostNFound assistance
+        </p>
+
+        <div class="satpam-modal-actions">
+            <button type="button" id="close-satpam-modal"
+                    class="satpam-cancel-button">
+                Cancel
+            </button>
+
+            <a href="https://wa.me/62123456789"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="satpam-whatsapp-button">
+                Open WhatsApp
+            </a>
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const openButton = document.getElementById("open-satpam-modal");
+    const modal = document.getElementById("satpam-modal");
+    const closeButton = document.getElementById("close-satpam-modal");
+    const copyButton = document.getElementById("copy-satpam-phone");
+    const phone = document.getElementById("satpam-phone");
+    const feedback = document.getElementById("copy-feedback");
+
+    if (!modal) return;
+
+    function openModal() {
+        modal.classList.add("show");
+        modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeModal() {
+        modal.classList.remove("show");
+        modal.setAttribute("aria-hidden", "true");
+    }
+
+    if (openButton) {
+        openButton.addEventListener("click", openModal);
+    }
+
+    if (closeButton) {
+        closeButton.addEventListener("click", closeModal);
+    }
+
+    modal.addEventListener("click", function (event) {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closeModal();
+        }
+    });
+
+    if (copyButton) {
+        copyButton.addEventListener("click", async function () {
+            try {
+                await navigator.clipboard.writeText(phone.textContent.trim());
+                feedback.textContent = "Phone number copied!";
+            } catch (error) {
+                feedback.textContent = "Unable to copy phone number.";
+            }
+        });
+    }
+});
+</script>
+
 {% endblock %}

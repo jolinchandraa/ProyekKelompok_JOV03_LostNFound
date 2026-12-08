@@ -1,0 +1,278 @@
+
+{% extends "base.html" %}
+
+{% block title %}Archived Reports | LostnFound{% endblock %}
+
+{% block content %}
+
+<div class="admin-report-page">
+
+    <!-- HEADER -->
+    <div class="admin-report-heading">
+        <div>
+            <h1>Archived Reports</h1>
+            <p>Reports aged 7–14 days awaiting claim before automatic permanent deletion.</p>
+        </div>
+    </div>
+
+    <!-- STATISTICS -->
+    <div class="admin-stat-grid">
+
+        <div class="admin-stat-card">
+            <span>Active Reports</span>
+            <strong>{{ stats['active'] }}</strong>
+        </div>
+
+        <div class="admin-stat-card">
+            <span>Stored at Pos Satpam</span>
+            <strong>{{ stats['at_satpam'] }}</strong>
+        </div>
+
+        <div class="admin-stat-card active-stat">
+            <span>Archived (7–14d)</span>
+            <strong>{{ stats['archived'] }}</strong>
+        </div>
+
+        <div class="admin-stat-card">
+            <span>Claimed This Month</span>
+            <strong>{{ stats['claimed'] }}</strong>
+        </div>
+
+    </div>
+
+    <!-- SEARCH AND FILTERS -->
+    <div class="admin-filter-panel">
+
+        <form method="GET" action="{{ url_for('admin.archived') }}">
+
+            <input
+                type="hidden"
+                name="filter"
+                value="{{ filters.filter }}"
+            >
+
+            <div class="admin-search-wrap">
+                <span class="admin-search-icon">⌕</span>
+
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ filters.q }}"
+                    placeholder="Search lost or found items by name or campus location..."
+                >
+            </div>
+
+            <div class="admin-filter-row">
+
+                <div class="admin-filter-tabs">
+
+                    <a
+                        href="{{ url_for('admin.archived', filter='all', q=filters.q, category=filters.category) }}"
+                        class="{{ 'selected' if filters.filter == 'all' else '' }}"
+                    >
+                        All
+                    </a>
+
+                    <a
+                        href="{{ url_for('admin.archived', filter='satpam', q=filters.q, category=filters.category) }}"
+                        class="{{ 'selected' if filters.filter == 'satpam' else '' }}"
+                    >
+                        At Pos Satpam
+                    </a>
+
+                    <a
+                        href="{{ url_for('admin.archived', filter='lost', q=filters.q, category=filters.category) }}"
+                        class="{{ 'selected' if filters.filter == 'lost' else '' }}"
+                    >
+                        Lost
+                    </a>
+
+                    <a
+                        href="{{ url_for('admin.archived', filter='found', q=filters.q, category=filters.category) }}"
+                        class="{{ 'selected' if filters.filter == 'found' else '' }}"
+                    >
+                        Found
+                    </a>
+
+                </div>
+
+                <select
+                    name="category"
+                    onchange="this.form.submit()"
+                >
+                    <option value="">All Categories</option>
+
+                    {% for cat in categories %}
+                    <option
+                        value="{{ cat }}"
+                        {% if filters.category == cat %}selected{% endif %}
+                    >
+                        {{ cat }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <noscript>
+                <button type="submit">Search / Filter</button>
+            </noscript>
+
+        </form>
+
+    </div>
+
+    <!-- ARCHIVED REPORTS TABLE -->
+    <div class="admin-report-table-card">
+
+        <div class="admin-report-table-wrapper">
+
+            <table class="admin-report-table">
+
+                <thead>
+                    <tr>
+                        <th>ITEM</th>
+                        <th>STATUS</th>
+                        <th>LOCATION &amp; DATE</th>
+                        <th>REPORTER</th>
+                        <th>ACTIONS</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in items %}
+
+                    <tr>
+
+                        <!-- ITEM -->
+                        <td>
+                            <a
+                                href="{{ url_for('admin.item_detail', item_id=item.id) }}"
+                                class="admin-item-info"
+                            >
+
+                                {% if item.photo_filename %}
+
+                                <img
+                                    src="{{ url_for('public.photo', item_id=item.id) }}"
+                                    alt="{{ item.name }}"
+                                    class="admin-item-thumbnail"
+                                >
+
+                                {% else %}
+
+                                <div class="admin-item-thumbnail">
+                                    📦
+                                </div>
+
+                                {% endif %}
+
+                                <div>
+                                    <strong>{{ item.name }}</strong>
+                                    <span>{{ item.category }}</span>
+                                </div>
+
+                            </a>
+                        </td>
+
+                        <!-- STATUS -->
+                        <td>
+                            <div class="admin-status-group">
+
+                                <span class="report-status-badge archived">
+                                    ARCHIVED
+                                </span>
+
+                                {% if item.is_at_satpam %}
+
+                                <span class="storage-badge">
+                                    At Pos Satpam
+                                </span>
+
+                                {% endif %}
+
+                            </div>
+                        </td>
+
+                        <!-- LOCATION & DATE -->
+                        <td>
+                            <div class="admin-location-info">
+
+                                <strong>{{ item.location_display }}</strong>
+
+                                <span>
+                                    {{ item.event_date.strftime('%d %b %Y') }}
+                                </span>
+
+                                <span class="archive-countdown">
+                                    Deletes in {{ item.days_until_delete }} days
+                                </span>
+
+                            </div>
+                        </td>
+
+                        <!-- REPORTER -->
+                        <td>
+                            <span class="admin-reporter-name">
+                                {{ item.reporter_name }}
+                            </span>
+                        </td>
+
+                        <!-- ACTIONS -->
+                        <td>
+                            <div class="admin-row-actions">
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('admin.mark_claimed', item_id=item.id) }}"
+                                >
+                                    <button
+                                        type="submit"
+                                        class="admin-claim-button"
+                                    >
+                                        Mark as Claimed
+                                    </button>
+                                </form>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('admin.delete_item', item_id=item.id) }}"
+                                    onsubmit="return confirm('Are you sure you want to permanently delete this report?');"
+                                >
+                                    <button
+                                        type="submit"
+                                        class="admin-delete-button"
+                                        title="Delete report"
+                                    >
+                                        🗑
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5" class="admin-empty-state">
+                            No archived reports available.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

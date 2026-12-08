@@ -1,129 +1,269 @@
 
 {% extends "base.html" %}
 
-{% block title %}Admin Dashboard | LostnFound{% endblock %}
+{% block title %}Admin Report Management | LostnFound{% endblock %}
 
 {% block content %}
 
-<div class="admin-dashboard">
+<div class="admin-report-page">
 
     <!-- HEADER -->
-    <div class="dashboard-heading">
+    <div class="admin-report-heading">
         <div>
             <h1>Admin Report Management</h1>
-            <p>Monitor and manage all lost and found item reports.</p>
+            <p>Monitor active Fasilkom UI reports (&lt; 7 days), verify ownership at Pos Satpam, and update statuses.</p>
         </div>
+
+        <a href="{{ url_for('admin.report_found') }}"
+           class="admin-primary-button">
+            + Report Found Item
+        </a>
     </div>
 
     <!-- STATISTICS -->
-    <div class="dashboard-stats">
+    <div class="admin-stat-grid">
 
-        <a href="{{ url_for('admin.items') }}" class="dashboard-stat">
-            <span>Total Reports</span>
-            <strong>
-                {{ counts['pending'] + counts['published'] + counts['claimed'] }}
-            </strong>
-            <small>All reports</small>
-        </a>
+        <div class="admin-stat-card active-stat">
+            <span>Active Reports</span>
+            <strong>{{ stats['active'] }}</strong>
+        </div>
 
-        <a href="{{ url_for('admin.items', status='pending') }}"
-           class="dashboard-stat">
-            <span>Pending</span>
-            <strong>{{ counts['pending'] }}</strong>
-            <small>Waiting for review</small>
-        </a>
+        <div class="admin-stat-card">
+            <span>Stored at Pos Satpam</span>
+            <strong>{{ stats['at_satpam'] }}</strong>
+        </div>
 
-        <a href="{{ url_for('admin.items', status='published') }}"
-           class="dashboard-stat">
-            <span>Published</span>
-            <strong>{{ counts['published'] }}</strong>
-            <small>Active reports</small>
-        </a>
+        <div class="admin-stat-card">
+            <span>Archived (7–14d)</span>
+            <strong>{{ stats['archived'] }}</strong>
+        </div>
 
-        <a href="{{ url_for('admin.items', status='claimed') }}"
-           class="dashboard-stat">
-            <span>Claimed</span>
-            <strong>{{ counts['claimed'] }}</strong>
-            <small>Successfully claimed</small>
-        </a>
-
-        <a href="{{ url_for('admin.claims') }}"
-           class="dashboard-stat">
-            <span>Pending Claims</span>
-            <strong>{{ pending_claims }}</strong>
-            <small>Waiting for verification</small>
-        </a>
+        <div class="admin-stat-card">
+            <span>Claimed This Month</span>
+            <strong>{{ stats['claimed'] }}</strong>
+        </div>
 
     </div>
 
-    <!-- RECENT REPORTS -->
-    <div class="dashboard-section">
+    <!-- SEARCH AND FILTERS -->
+    <div class="admin-filter-panel">
 
-        <div class="dashboard-section-header">
-            <div>
-                <h2>Recent Reports</h2>
-                <p>Latest reported lost and found items.</p>
+        <form method="GET" action="{{ url_for('admin.dashboard') }}">
+
+            <input type="hidden" name="filter" value="{{ filters.filter }}">
+
+            <div class="admin-search-wrap">
+                <span class="admin-search-icon">⌕</span>
+
+                <input
+                    type="text"
+                    name="q"
+                    value="{{ filters.q }}"
+                    placeholder="Search lost or found items by name or campus location..."
+                >
             </div>
 
-            <a href="{{ url_for('admin.items') }}"
-               class="dashboard-view-all">
-                View All Reports →
-            </a>
-        </div>
+            <div class="admin-filter-row">
 
-        <div class="dashboard-table-wrapper">
-            <table class="dashboard-table">
+                <div class="admin-filter-tabs">
+
+                    <a href="{{ url_for('admin.dashboard', filter='all', q=filters.q, category=filters.category) }}"
+                       class="{{ 'selected' if filters.filter == 'all' else '' }}">
+                        All
+                    </a>
+
+                    <a href="{{ url_for('admin.dashboard', filter='satpam', q=filters.q, category=filters.category) }}"
+                       class="{{ 'selected' if filters.filter == 'satpam' else '' }}">
+                        At Pos Satpam
+                    </a>
+
+                    <a href="{{ url_for('admin.dashboard', filter='lost', q=filters.q, category=filters.category) }}"
+                       class="{{ 'selected' if filters.filter == 'lost' else '' }}">
+                        Lost
+                    </a>
+
+                    <a href="{{ url_for('admin.dashboard', filter='found', q=filters.q, category=filters.category) }}"
+                       class="{{ 'selected' if filters.filter == 'found' else '' }}">
+                        Found
+                    </a>
+
+                    <a href="{{ url_for('admin.dashboard', filter='claimed', q=filters.q, category=filters.category) }}"
+                       class="{{ 'selected' if filters.filter == 'claimed' else '' }}">
+                        Claimed
+                    </a>
+
+                </div>
+
+                <select name="category" onchange="this.form.submit()">
+                    <option value="">All Categories</option>
+
+                    {% for cat in categories %}
+                    <option value="{{ cat }}"
+                        {% if filters.category == cat %}selected{% endif %}>
+                        {{ cat }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+            </div>
+
+            <noscript>
+                <button type="submit">Search / Filter</button>
+            </noscript>
+
+        </form>
+
+    </div>
+
+    <!-- REPORTS TABLE -->
+    <div class="admin-report-table-card">
+
+        <div class="admin-report-table-wrapper">
+
+            <table class="admin-report-table">
+
                 <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Item</th>
-                        <th>Report Type</th>
-                        <th>Status</th>
+                        <th>ITEM</th>
+                        <th>STATUS</th>
+                        <th>LOCATION &amp; DATE</th>
+                        <th>REPORTER</th>
+                        <th>ACTIONS</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    {% for i in latest_items %}
+
+                    {% for item in items %}
+
                     <tr>
-                        <td>#{{ i.id }}</td>
 
+                        <!-- ITEM -->
                         <td>
-                            <strong>{{ i.name }}</strong>
+                            <a href="{{ url_for('admin.item_detail', item_id=item.id) }}"
+                               class="admin-item-info">
+
+                                {% if item.photo_filename %}
+                                
+                                <img
+                                    src="{{ url_for('public.photo', item_id=item.id) }}"
+                                    alt="{{ item.name }}"
+                                    class="admin-item-thumbnail"
+                                >
+
+                                {% else %}
+                                <div class="admin-item-thumbnail">
+                                    📦
+                                </div>
+                                {% endif %}
+
+                                <div>
+                                    <strong>{{ item.name }}</strong>
+                                    <span>{{ item.category }}</span>
+                                </div>
+
+                            </a>
                         </td>
 
+                        <!-- STATUS -->
                         <td>
-                            {{ i.report_type }}
+                            <div class="admin-status-group">
+
+                                <span class="report-type-badge {{ item.report_type }}">
+                                    {{ item.report_type }}
+                                </span>
+
+                                {% if item.status == 'claimed' %}
+
+                                    <span class="report-status-badge claimed">
+                                        Claimed
+                                    </span>
+
+                                {% elif item.is_at_satpam %}
+
+                                    <span class="storage-badge">
+                                        At Pos Satpam
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
                         </td>
 
+                        <!-- LOCATION & DATE -->
                         <td>
-                            <span class="dashboard-status status-{{ i.status }}">
-                                {{ i.status }}
+                            <div class="admin-location-info">
+                                <strong>{{ item.location_display }}</strong>
+                                <span>
+                                    {{ item.event_date.strftime('%d %b %Y') }}
+                                </span>
+                            </div>
+                        </td>
+
+                        <!-- REPORTER -->
+                        <td>
+                            <span class="admin-reporter-name">
+                                {{ item.reporter_name }}
                             </span>
                         </td>
+
+                        <!-- ACTIONS -->
+                        <td>
+                            <div class="admin-row-actions">
+
+                                {% if item.status != 'claimed' %}
+
+                                <form method="POST"
+                                      action="{{ url_for('admin.mark_claimed', item_id=item.id) }}">
+
+                                    <button type="submit"
+                                            class="admin-claim-button">
+                                        Mark as Claimed
+                                    </button>
+
+                                </form>
+
+                                {% else %}
+
+                                <span class="admin-verified-label">
+                                    Verified by Satpam
+                                </span>
+
+                                {% endif %}
+
+                                <form method="POST"
+                                      action="{{ url_for('admin.delete_item', item_id=item.id) }}"
+                                      onsubmit="return confirm('Are you sure you want to delete this report?');">
+
+                                    <button type="submit"
+                                            class="admin-delete-button"
+                                            title="Delete report">
+                                        🗑
+                                    </button>
+
+                                </form>
+
+                            </div>
+                        </td>
+
                     </tr>
 
                     {% else %}
+
                     <tr>
-                        <td colspan="4" class="dashboard-empty">
+                        <td colspan="5" class="admin-empty-state">
                             No reports available yet.
                         </td>
                     </tr>
+
                     {% endfor %}
+
                 </tbody>
+
             </table>
+
         </div>
 
-    </div>
-
-    <!-- QUICK ACTIONS -->
-    <div class="dashboard-actions">
-        <a href="{{ url_for('admin.items') }}">
-            Manage All Reports →
-        </a>
-
-        <a href="{{ url_for('admin.claims') }}">
-            Review Claims →
-        </a>
     </div>
 
 </div>

@@ -1,0 +1,194 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Activity | LostnFound{% endblock %}
+
+{% block content %}
+
+<div class="my-activity-page">
+
+    <!-- HEADER -->
+    <div class="my-activity-heading">
+        <div>
+            <h1>My Activity</h1>
+            <p>Track and manage all your lost and found reports.</p>
+        </div>
+
+        <a href="{{ url_for('public.report') }}" class="activity-create-button">
+            + Create New Report
+        </a>
+    </div>
+
+    <!-- STATISTICS -->
+    <div class="activity-stat-grid">
+
+        <div class="activity-stat-card">
+            <span>Total Reports</span>
+            <strong>{{ counts.all }}</strong>
+        </div>
+
+        <div class="activity-stat-card">
+            <span>Active</span>
+            <strong>{{ counts.active }}</strong>
+        </div>
+
+        <div class="activity-stat-card">
+            <span>Archived</span>
+            <strong>{{ counts.archived }}</strong>
+        </div>
+
+        <div class="activity-stat-card">
+            <span>Claimed</span>
+            <strong>{{ counts.claimed }}</strong>
+        </div>
+
+    </div>
+
+    <!-- FILTER TABS -->
+    <div class="activity-filter-tabs">
+
+        <a href="{{ url_for('public.my_activity', tab='all') }}"
+           class="{{ 'selected' if active_tab == 'all' else '' }}">
+            All Reports
+        </a>
+
+        <a href="{{ url_for('public.my_activity', tab='active') }}"
+           class="{{ 'selected' if active_tab == 'active' else '' }}">
+            Active
+        </a>
+
+        <a href="{{ url_for('public.my_activity', tab='archived') }}"
+           class="{{ 'selected' if active_tab == 'archived' else '' }}">
+            Archived
+        </a>
+
+        <a href="{{ url_for('public.my_activity', tab='claimed') }}"
+           class="{{ 'selected' if active_tab == 'claimed' else '' }}">
+            Claimed
+        </a>
+
+    </div>
+
+    <!-- REPORT LIST -->
+    <div class="activity-report-list">
+
+        {% for item in items %}
+
+        <div class="activity-report-card">
+
+            <!-- PHOTO -->
+            <div class="activity-item-photo">
+
+                {% if item.photo_filename %}
+                <img
+                    src="{{ url_for('public.photo', item_id=item.id) }}"
+                    alt="{{ item.name }}"
+                >
+                {% else %}
+                <div class="activity-no-photo">📦</div>
+                {% endif %}
+
+            </div>
+
+            <!-- INFORMATION -->
+            <div class="activity-item-information">
+
+                <div class="activity-item-top">
+
+                    <div>
+                        <span class="activity-report-type {{ item.report_type }}">
+                            {{ item.report_type }}
+                        </span>
+
+                        <h2>{{ item.name }}</h2>
+
+                        <span class="activity-item-category">
+                            {{ item.category }}
+                        </span>
+                    </div>
+
+                    <span class="activity-status
+                        {% if item.status == 'claimed' %}
+                            claimed
+                        {% elif item.is_archived %}
+                            archived
+                        {% else %}
+                            active
+                        {% endif %}">
+
+                        {% if item.status == 'claimed' %}
+                            Claimed
+                        {% elif item.is_archived %}
+                            Archived
+                        {% else %}
+                            Active
+                        {% endif %}
+
+                    </span>
+
+                </div>
+
+                <div class="activity-item-meta">
+                    <span>📍 {{ item.location_display }}</span>
+                    <span>📅 {{ item.event_date.strftime('%d %b %Y') }}</span>
+                </div>
+
+                <p class="activity-item-description">
+                    {{ item.description }}
+                </p>
+
+                <!-- ACTIONS -->
+                <div class="activity-item-actions">
+
+                    <a href="{{ url_for('public.detail', item_id=item.id) }}"
+                       class="activity-view-button">
+                        View Details
+                    </a>
+
+                    {% if item.status != 'claimed' %}
+                    <form
+                        method="POST"
+                        action="{{ url_for('public.mark_claimed', item_id=item.id) }}"
+                        onsubmit="return confirm('Mark this item as claimed?');"
+                    >
+                        <button type="submit" class="activity-claim-button">
+                            Mark as Claimed
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('public.delete_my_item', item_id=item.id) }}"
+                        onsubmit="return confirm('Are you sure you want to delete this report?');"
+                    >
+                        <button type="submit" class="activity-delete-button">
+                            Delete
+                        </button>
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <div class="activity-empty-state">
+            <div>📦</div>
+            <h2>No Reports Yet</h2>
+            <p>You haven't submitted any lost or found reports.</p>
+
+            <a href="{{ url_for('public.report') }}" class="activity-create-button">
+                Create Your First Report
+            </a>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,74 +1,338 @@
+
 {% extends "base.html" %}
+
+{% block title %}Submit a Report - LostNFound{% endblock %}
+
 {% block content %}
-<h1>Lapor Barang</h1>
-<!-- enctype multipart/form-data WAJIB agar foto bisa diunggah -->
-<form method="post" enctype="multipart/form-data">
-  <label>Jenis laporan *
-    <select name="report_type" id="report_type" required>
-      <option value="lost"  {{ 'selected' if form.get('report_type') == 'lost' }}>Lost (barang hilang)</option>
-      <option value="found" {{ 'selected' if form.get('report_type') == 'found' }}>Found (barang ditemukan)</option>
-    </select></label>
 
-  <label>Kategori barang *
-    <select name="category" id="category" required>
-      <option value="">-- pilih kategori --</option>
-      {% for c in categories %}
-        <option value="{{ c }}" {{ 'selected' if form.get('category') == c }}>{{ c }}</option>
-      {% endfor %}
-    </select></label>
-  <!-- Keterangan prioritas, diisi oleh JavaScript di bawah (server tetap menghitung sendiri) -->
-  <small id="priority-hint" class="muted"></small>
+<section class="submit-report-page">
 
-  <label>Nama barang * <input name="name" value="{{ form.get('name','') }}" required></label>
-  <label>Deskripsi * <textarea name="description" rows="4" required>{{ form.get('description','') }}</textarea></label>
+    <a href="{{ url_for('public.index') }}" class="back-to-browse">
+        ← Back to Browse Items
+    </a>
 
-  <!-- Lokasi: dua kolom teks bebas -->
-  <label>Floor / Area * (lokasi terakhir terlihat / ditemukan)
-    <input name="floor_area" maxlength="150" value="{{ form.get('floor_area','') }}" required
-           placeholder="mis. Gedung Baru Lt.1 atau Kantin Fasilkom"></label>
-  <label>Room / Spot (opsional)
-    <input name="room_spot" maxlength="150" value="{{ form.get('room_spot','') }}"
-           placeholder="mis. Ruang A1.01 atau Meja dekat pojok"></label>
+    <div class="submit-report-card">
 
-  <label>Tanggal (terakhir terlihat / ditemukan) * <input type="date" name="event_date" value="{{ form.get('event_date','') }}" required></label>
+        <h1>Submit a Report</h1>
 
-  <!-- Posisi barang: hanya muncul untuk laporan Found -->
-  <div id="storage-box">
-    <label>Posisi barang saat ini *
-      <select name="storage_status">
-        {% for value, label in storage_options.items() %}
-          <option value="{{ value }}" {{ 'selected' if form.get('storage_status', 'finder') == value }}>{{ label }}</option>
-        {% endfor %}
-      </select></label>
-  </div>
+        <form method="POST"
+              action="{{ url_for('public.report') }}"
+              enctype="multipart/form-data">
 
-  <label>Foto barang (opsional) <input type="file" name="photo" accept="image/*"></label>
-  <small class="muted">Foto kategori Dokumen/ID otomatis disamarkan untuk publik.</small>
+            <!-- REPORT TYPE -->
+            <div class="report-type-tabs">
 
-  <!-- Terisi otomatis dari akun yang login; boleh diubah bila perlu -->
-  <label>Nama pelapor * <input name="reporter_name" value="{{ form.get('reporter_name','') }}" required></label>
-  <label>Email pelapor * <input type="email" name="reporter_email" value="{{ form.get('reporter_email','') }}" required></label>
-  <small class="muted">Email hanya ditampilkan kepada pengguna yang sudah login. Jangan masukkan nomor HP.</small>
-  <p><button type="submit">Kirim Laporan</button></p>
-</form>
+                <label class="report-type-option">
+                    <input type="radio"
+                           name="report_type"
+                           value="lost"
+                           {% if form.get('report_type', 'lost') == 'lost' %}checked{% endif %}
+                           required>
 
+                    <span>I Lost an Item</span>
+                </label>
+
+                <label class="report-type-option">
+                    <input type="radio"
+                           name="report_type"
+                           value="found"
+                           {% if form.get('report_type') == 'found' %}checked{% endif %}>
+
+                    <span>I Found an Item</span>
+                </label>
+
+            </div>
+
+            <!-- ITEM NAME -->
+            <div class="submit-report-field">
+
+                <label for="item-name">
+                    Item Name <span>*</span>
+                </label>
+
+                <input type="text"
+                       id="item-name"
+                       name="name"
+                       placeholder="e.g. Black Backpack"
+                       value="{{ form.get('name', '') }}"
+                       maxlength="120"
+                       required>
+
+            </div>
+
+            <!-- CATEGORY -->
+            <div class="submit-report-field">
+
+                <label for="item-category">
+                    Category <span>*</span>
+                </label>
+
+                <select id="item-category"
+                        name="category"
+                        required>
+
+                    <option value="">Select a category</option>
+
+                    {% for category in categories %}
+                    <option value="{{ category }}"
+                        {% if form.get('category') == category %}selected{% endif %}>
+                        {{ category }}
+                    </option>
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <!-- LOCATION -->
+            <div class="submit-report-field">
+
+                <label for="item-location">
+                    Location <span>*</span>
+                </label>
+
+                <input type="text"
+                       id="item-location"
+                       name="location"
+                       placeholder="e.g. Ruang A1.03 Gedung Baru"
+                       value="{{ form.get('location', form.get('floor_area', '')) }}"
+                       maxlength="150"
+                       required>
+
+            </div>
+
+            <!-- DATE -->
+            <div class="submit-report-field">
+
+                <label for="item-date">
+                    Date <span>*</span>
+                </label>
+
+                <input type="date"
+                       id="item-date"
+                       name="event_date"
+                       value="{{ form.get('event_date', '') }}"
+                       required>
+
+            </div>
+
+            <!-- CURRENT ITEM POSITION: FOUND ONLY -->
+            <div class="submit-report-field"
+                 id="current-position-field">
+
+                <label>
+                    Current Item Position <span>*</span>
+                </label>
+
+                <div class="item-position-options">
+
+                    <label class="item-position-option">
+                        <input type="radio"
+                               name="storage_status"
+                               value="location"
+                               {% if form.get('storage_status') == 'location' %}checked{% endif %}>
+
+                        <span class="position-radio"></span>
+
+                        <span class="position-text">
+                            Left at location
+                        </span>
+                    </label>
+
+                    <label class="item-position-option">
+                        <input type="radio"
+                               name="storage_status"
+                               value="satpam"
+                               {% if form.get('storage_status') == 'satpam' %}checked{% endif %}>
+
+                        <span class="position-radio"></span>
+
+                        <span class="position-text">
+                            <strong>Handed to Pos Satpam</strong>
+                            <small>Admin: +62 123 456 789</small>
+                        </span>
+                    </label>
+
+                </div>
+
+            </div>
+
+            <!-- DESCRIPTION -->
+            <div class="submit-report-field">
+
+                <label for="item-description">
+                    Description (Optional)
+                </label>
+
+                <textarea id="item-description"
+                          name="description"
+                          placeholder="Describe the item and where you last saw it...">{{ form.get('description', '') }}</textarea>
+
+            </div>
+
+            <!-- PHOTO UPLOAD -->
+            <div class="submit-report-field">
+
+                <label>
+                    Photo Upload (Optional)
+                </label>
+
+                <label for="item-photo"
+                       class="photo-upload-area"
+                       id="photo-drop-area">
+
+                    <span class="upload-icon">⇧</span>
+
+                    <span class="upload-main-text"
+                          id="upload-text">
+                        Click to upload or drag and drop
+                    </span>
+
+                    <span class="upload-sub-text">
+                        PNG or JPG
+                    </span>
+
+                    <input type="file"
+                           id="item-photo"
+                           name="photo"
+                           accept=".png,.jpg,.jpeg">
+
+                </label>
+
+            </div>
+
+            <!-- SUBMIT BUTTON -->
+            <button type="submit"
+                    class="submit-report-button"
+                    id="submit-report-button">
+
+                Submit Lost Report →
+
+            </button>
+
+        </form>
+
+    </div>
+
+</section>
+
+<!-- JAVASCRIPT -->
 <script>
-  // Hanya untuk kenyamanan tampilan; validasi sebenarnya dilakukan di server (routes/public.py).
-  const typeSelect = document.getElementById("report_type");
-  const categorySelect = document.getElementById("category");
-  const storageBox = document.getElementById("storage-box");
-  const hint = document.getElementById("priority-hint");
-  // Daftar kategori prioritas tinggi dikirim dari server (HIGH_PRIORITY_CATEGORIES di models.py)
-  const HIGH = {{ high_categories|tojson }};
 
-  function refresh() {
-    storageBox.style.display = typeSelect.value === "found" ? "block" : "none";
-    hint.textContent = HIGH.includes(categorySelect.value)
-      ? "Prioritas: HIGH/URGENT (akan diberi badge dan ditampilkan lebih dulu)."
-      : "";
-  }
-  typeSelect.addEventListener("change", refresh);
-  categorySelect.addEventListener("change", refresh);
-  refresh();
+document.addEventListener("DOMContentLoaded", function () {
+
+    // REPORT TYPE: LOST / FOUND
+
+    const reportTypes = document.querySelectorAll(
+        'input[name="report_type"]'
+    );
+
+    const submitButton = document.getElementById(
+        "submit-report-button"
+    );
+
+    const positionField = document.getElementById(
+        "current-position-field"
+    );
+
+    const positionRadios = document.querySelectorAll(
+        'input[name="storage_status"]'
+    );
+
+    function updateReportType() {
+
+        const selected = document.querySelector(
+            'input[name="report_type"]:checked'
+        );
+
+        const isFound = selected && selected.value === "found";
+
+        if (isFound) {
+
+            submitButton.textContent = "Submit Found Report →";
+
+            positionField.style.display = "flex";
+
+            positionRadios.forEach(function (radio) {
+                radio.required = true;
+            });
+
+        } else {
+
+            submitButton.textContent = "Submit Lost Report →";
+
+            positionField.style.display = "none";
+
+            positionRadios.forEach(function (radio) {
+                radio.required = false;
+                radio.checked = false;
+            });
+
+        }
+
+    }
+
+    reportTypes.forEach(function (radio) {
+        radio.addEventListener("change", updateReportType);
+    });
+
+    updateReportType();
+
+
+    // PHOTO UPLOAD
+
+    const photoInput = document.getElementById("item-photo");
+    const uploadText = document.getElementById("upload-text");
+    const photoDropArea = document.getElementById("photo-drop-area");
+
+    photoInput.addEventListener("change", function () {
+
+        if (this.files && this.files.length > 0) {
+
+            uploadText.textContent = this.files[0].name;
+            photoDropArea.classList.add("has-file");
+
+        } else {
+
+            uploadText.textContent =
+                "Click to upload or drag and drop";
+
+            photoDropArea.classList.remove("has-file");
+
+        }
+
+    });
+
+
+    // DRAG AND DROP PHOTO
+
+    photoDropArea.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        this.classList.add("dragging");
+    });
+
+    photoDropArea.addEventListener("dragleave", function () {
+        this.classList.remove("dragging");
+    });
+
+    photoDropArea.addEventListener("drop", function (event) {
+
+        event.preventDefault();
+        this.classList.remove("dragging");
+
+        if (event.dataTransfer.files.length > 0) {
+
+            photoInput.files = event.dataTransfer.files;
+
+            uploadText.textContent = photoInput.files[0].name;
+            photoDropArea.classList.add("has-file");
+
+        }
+
+    });
+
+});
+
 </script>
+
 {% endblock %}

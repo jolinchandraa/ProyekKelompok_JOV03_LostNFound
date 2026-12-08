@@ -20,10 +20,8 @@ def start_session(user):
 
 
 def redirect_after_login():
-    """Kembali ke halaman tujuan semula (?next=...) jika aman, selain itu ke beranda."""
-    target = request.values.get("next", "")
+    target = request.values.get("next") or request.args.get("next", "")
     return redirect(target if is_safe_next(target) else url_for("public.index"))
-
 
 # ---------------------------------------------------------------- REGISTER
 @auth_bp.route("/register", methods=["GET", "POST"])
@@ -84,8 +82,12 @@ def login():
             flash("Berhasil masuk ke akun.", "success")
             return redirect_after_login()
 
-        flash("Email atau password salah.", "danger")
-        return render_template("auth/login.html", form=request.form), 401
+            flash("Email atau password salah.", "danger")
+        return render_template(
+            "auth/login.html",
+            form=request.form,
+            next=request.values.get("next", "")
+        ), 401
 
     return render_template("auth/login.html", form={})
 
