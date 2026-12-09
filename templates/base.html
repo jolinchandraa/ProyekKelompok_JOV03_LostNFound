@@ -31,7 +31,7 @@
         </a>
 
         <nav class="nav-links admin-nav-links">
-            <a href="{{ url_for('admin.dashboard') }}"
+            <a href="{{ url_for('admin.profile') }}"
                 class="{% if request.endpoint in ['admin.dashboard', 'admin.items'] %}active{% endif %}">
                 Manage Reports
             </a>
@@ -42,7 +42,7 @@
         </nav>
 
         <div class="nav-account admin-nav-account">
-    <a href="{{ url_for('admin.dashboard') }}"
+    <a href="{{ url_for('admin.profile') }}"
        class="{% if request.endpoint == 'admin.profile' %}admin-profile-active{% else %}admin-profile-link{% endif %}">
         Admin Profile
     </a>
