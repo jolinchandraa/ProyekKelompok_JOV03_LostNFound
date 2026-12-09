@@ -1213,19 +1213,6 @@ body:has(.login-page) .main-content {
     }
 }
 
-/* REGISTER ILLUSTRATION */
-.register-illustration {
-    position: absolute;
-    width: 684px;
-    height: 625px;
-    left: 65px;
-    top: 197px;
-    background-image: url("../uploads/register-illustration.png");
-    background-size: contain;
-    background-position: center;
-    background-repeat: no-repeat;
-}
-
 /* =================================
    REGISTER PAGE - LOSTNFOUND
 ================================= */
@@ -1498,18 +1485,6 @@ body:has(.register-page) .main-content {
     .register-form-section {
         margin: auto;
     }
-}
-
-.register-illustration {
-    position: absolute;
-    width: 684px;
-    height: 625px;
-    left: 65px;
-    top: 197px;
-    background-image: url("../uploads/LostnFound_ Making Lost Items Found.png");
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
 }
 
 /* CENTER REGISTER PAGE */
