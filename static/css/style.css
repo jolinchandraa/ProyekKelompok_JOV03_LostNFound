@@ -1223,10 +1223,13 @@ body:has(.register-page) {
     margin: 0;
     font-family: 'Poppins', sans-serif;
 }
-
 body:has(.register-page) .navbar,
-body:has(.register-page) .footer,
-body:has(.register-page) .flash-container {
+body:has(.register-page) .footer {
+    display: none !important;
+}
+
+body:has(.login-page) .navbar,
+body:has(.login-page) .footer {
     display: none !important;
 }
 
