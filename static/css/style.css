@@ -5541,3 +5541,50 @@ button.contact-satpam-button:disabled {
     font-weight: 700;
     border-bottom: 2px solid #285A9F;
 }
+
+/* Ukuran tombol Profile & Log Out agar ramping dan proporsional */
+.navbar .nav-account {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.navbar .nav-account .public-profile-button,
+.navbar .nav-account .public-logout-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    height: auto;
+    min-height: unset;
+}
+
+.navbar .nav-account .public-profile-button {
+    border-radius: 999px;
+}
+
+.navbar .nav-account .public-profile-button.active {
+    background-color: #D6E4F7;
+    border: 1px solid #285A9F;
+}
+
+.navbar .nav-account .public-logout-button {
+    border-radius: 8px;
+}
+
+.navbar .nav-account .public-profile-button svg,
+.navbar .nav-account .public-logout-button svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+}
+/* Warna biru lembut (#EAF1FA) untuk tab "I Found an Item" saat aktif */
+.report-type-option.found-tab input:checked + span,
+.report-type-option input[value="found"]:checked + span {
+    background-color: #EAF1FA !important;
+    color: #285A9F !important;
+    font-weight: 600;
+
