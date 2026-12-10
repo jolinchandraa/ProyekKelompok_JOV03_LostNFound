@@ -14,6 +14,8 @@
 
     <div class="admin-filter-panel">
         <form method="GET" action="{{ url_for('public.archived') }}">
+            <input type="hidden" name="type" value="{{ filters.type }}">
+
             <div class="admin-search-wrap">
                 <span class="admin-search-icon">⌕</span>
                 <input
@@ -26,9 +28,12 @@
 
             <div class="admin-filter-row">
                 <div class="admin-filter-tabs">
-                    <a href="{{ url_for('public.archived') }}">All</a>
-                    <a href="{{ url_for('public.archived', type='lost', q=filters.q, category=filters.category) }}">Lost</a>
-                    <a href="{{ url_for('public.archived', type='found', q=filters.q, category=filters.category) }}">Found</a>
+                    <a href="{{ url_for('public.archived', q=filters.q, category=filters.category) }}"
+                       class="{{ 'selected' if not filters.type else '' }}">All</a>
+                    <a href="{{ url_for('public.archived', type='lost', q=filters.q, category=filters.category) }}"
+                       class="{{ 'selected' if filters.type == 'lost' else '' }}">Lost</a>
+                    <a href="{{ url_for('public.archived', type='found', q=filters.q, category=filters.category) }}"
+                       class="{{ 'selected' if filters.type == 'found' else '' }}">Found</a>
                 </div>
 
                 <select name="category" onchange="this.form.submit()">

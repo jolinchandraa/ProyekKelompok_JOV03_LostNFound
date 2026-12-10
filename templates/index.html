@@ -40,6 +40,8 @@
           action="{{ url_for('public.index') }}"
           class="search-panel">
 
+        <input type="hidden" name="type" id="filter-type-input" value="{{ filters.get('type', '') }}">
+
         <div class="search-box">
             <span class="search-icon">⌕</span>
 
@@ -55,24 +57,21 @@
             <div class="type-filters">
                 <button
                     type="submit"
-                    name="type"
-                    value=""
+                    onclick="document.getElementById('filter-type-input').value=''"
                     class="filter-pill {% if not filters.get('type') %}active{% endif %}">
                     All
                 </button>
 
                 <button
                     type="submit"
-                    name="type"
-                    value="lost"
+                    onclick="document.getElementById('filter-type-input').value='lost'"
                     class="filter-pill lost-pill {% if filters.get('type') == 'lost' %}active{% endif %}">
                     Lost
                 </button>
 
                 <button
                     type="submit"
-                    name="type"
-                    value="found"
+                    onclick="document.getElementById('filter-type-input').value='found'"
                     class="filter-pill found-pill {% if filters.get('type') == 'found' %}active{% endif %}">
                     Found
                 </button>

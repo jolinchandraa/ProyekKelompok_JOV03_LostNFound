@@ -5520,3 +5520,24 @@ button.contact-satpam-button:disabled {
         grid-template-columns: 1fr 1fr;
     }
 }
+
+/* Navbar menempel di atas (sticky) saat halaman di-scroll */
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: #FFFFFF;
+}
+
+/* Indikator menu navbar yang sedang aktif: Bold + Underline biru #285A9F */
+.nav-links a {
+    padding-bottom: 6px;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.nav-links a.active {
+    color: #202633;
+    font-weight: 700;
+    border-bottom: 2px solid #285A9F;
+}

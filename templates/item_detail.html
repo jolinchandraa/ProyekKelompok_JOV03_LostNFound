@@ -82,25 +82,25 @@
                     id="open-satpam-modal">
                     Contact Satpam →
                 </button>
+            {% endif %}
 
-                {% if item.status == 'published' %}
-                    <form
-                        method="POST"
-                        action="{{ url_for('public.mark_claimed', item_id=item.id) }}"
-                        class="claimed-form">
+            {% if item.status == 'published' %}
+                <form
+                    method="POST"
+                    action="{{ url_for('public.mark_claimed', item_id=item.id) }}"
+                    class="claimed-form">
 
-                        <button
-                            type="submit"
-                            class="mark-claimed-button"
-                            {% if not can_mark_claimed %}disabled{% endif %}>
-                            Mark as Claimed
-                        </button>
-                    </form>
+                    <button
+                        type="submit"
+                        class="mark-claimed-button"
+                        {% if not can_mark_claimed %}disabled{% endif %}>
+                        Mark as Claimed
+                    </button>
+                </form>
 
-                    <p class="claimed-note">
-                        Only the reporter or Satpam can mark as claimed.
-                    </p>
-                {% endif %}
+                <p class="claimed-note">
+                    Only the reporter or Satpam can mark as claimed.
+                </p>
             {% endif %}
 
             {% if session.get('user_id') or session.get('admin_id') %}

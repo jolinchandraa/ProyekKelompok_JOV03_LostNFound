@@ -31,7 +31,7 @@
         </a>
 
         <nav class="nav-links admin-nav-links">
-            <a href="{{ url_for('admin.profile') }}"
+            <a href="{{ url_for('admin.dashboard') }}"
                 class="{% if request.endpoint in ['admin.dashboard', 'admin.items'] %}active{% endif %}">
                 Manage Reports
             </a>
@@ -59,23 +59,47 @@
             <span class="logo-icon">⌕</span> LostNFound
         </a>
         <nav class="nav-links">
-            <a href="{{ url_for('public.index') }}">Browse Items</a>
-            <a href="{{ url_for('public.report') }}">Report Lost / Found</a>
-            <a href="{{ url_for('public.archived') }}">Archived</a>
-            <a href="{{ url_for('public.my_activity') }}">My Activity</a>
-            <a href="{{ url_for('public.how_it_works') }}">How It Works</a>
+            <a href="{{ url_for('public.index') }}"
+               class="{% if request.endpoint in ['public.index', 'public.detail'] %}active{% endif %}">
+                Browse Items
+            </a>
+            <a href="{{ url_for('public.report') }}"
+               class="{% if request.endpoint in ['public.report', 'public.report_published'] %}active{% endif %}">
+                Report Lost / Found
+            </a>
+            <a href="{{ url_for('public.archived') }}"
+               class="{% if request.endpoint == 'public.archived' %}active{% endif %}">
+                Archived
+            </a>
+            <a href="{{ url_for('public.my_activity') }}"
+               class="{% if request.endpoint == 'public.my_activity' %}active{% endif %}">
+                My Activity
+            </a>
+            <a href="{{ url_for('public.how_it_works') }}"
+               class="{% if request.endpoint == 'public.how_it_works' %}active{% endif %}">
+                How It Works
+            </a>
         </nav>
         <div class="nav-account">
             {% if session.get('user_id') %}
-                <a href="{{ url_for('public.profile') }}" class="public-profile-button">
-                    <span>♙</span>
+                <a href="{{ url_for('public.profile') }}"
+                   class="public-profile-button {% if request.endpoint == 'public.profile' %}active{% endif %}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
                     My Profile
                 </a>
 
                 <a href="{{ url_for('auth.logout') }}" class="public-logout-button">
-                    <span>⇥</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
                     Log Out
                 </a>
+                
             {% else %}
                 <a href="{{ url_for('auth.login') }}" class="sign-in">Sign In</a>
                 <a href="{{ url_for('auth.register') }}" class="register-btn">Register</a>

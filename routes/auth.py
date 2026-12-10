@@ -82,7 +82,7 @@ def login():
             flash("Berhasil masuk ke akun.", "success")
             return redirect_after_login()
 
-            flash("Email atau password salah.", "danger")
+        flash("Email atau password salah.", "danger")
         return render_template(
             "auth/login.html",
             form=request.form,
